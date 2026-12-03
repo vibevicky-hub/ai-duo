@@ -117,10 +117,10 @@ final class ClaudeWatcher {
 
     private func phrase(for mood: Mood) -> String {
         switch mood {
-        case .permission: return Texts.next("claude_permission", fallback: "Claude просить дозволу")
-        case .question: return Texts.next("claude_question", fallback: "Claude має питання")
-        case .working: return Texts.next("claude_working", fallback: "Claude працює…")
-        case .done: return Texts.next("claude_done", fallback: "Claude закінчив")
+        case .permission: return Texts.next("claude_permission", fallback: tr("Claude просить дозволу", "Claude asks for permission"))
+        case .question: return Texts.next("claude_question", fallback: tr("Claude має питання", "Claude has a question"))
+        case .working: return Texts.next("claude_working", fallback: tr("Claude працює…", "Claude is working…"))
+        case .done: return Texts.next("claude_done", fallback: tr("Claude закінчив", "Claude is done"))
         default: return ""
         }
     }
@@ -164,7 +164,7 @@ final class ClaudeWatcher {
             // (someone who only uses ChatGPT never sees an empty Claude).
             let appOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop").isEmpty
             return PetStatus(mood: appOpen ? .idle : .off, text: "",
-                             detail: Texts.label(.claude) + ": зараз немає відкритих сесій", count: 0)
+                             detail: Texts.label(.claude) + tr(": зараз немає відкритих сесій", ": no open sessions right now"), count: 0)
         }
         let count = sessions.values.filter { $0.mood == top.mood }.count
         var st = PetStatus(mood: top.mood, text: top.text, detail: details(top), count: count)
@@ -182,12 +182,12 @@ final class ClaudeWatcher {
             let toolFresh = top.toolEndedAt.map { now.timeIntervalSince($0) < 8 } ?? true
             var sub = doingLabel.update(Words.doing(toolFresh ? top.tool : ""))
             if let start = top.workStart { sub += " · " + Words.duration(now.timeIntervalSince(start)) }
-            if count > 1 { sub += " · сесій: \(count)" }
+            if count > 1 { sub += tr(" · сесій: \(count)", " · sessions: \(count)") }
             st.sub = sub
         case .permission:
             st.sub = Words.wants(top.tool)
         case .done:
-            if let t = top.finishedIn, t >= 1 { st.sub = "за " + Words.duration(t) }
+            if let t = top.finishedIn, t >= 1 { st.sub = tr("за ", "in ") + Words.duration(t) }
         default:
             break
         }
@@ -199,10 +199,10 @@ final class ClaudeWatcher {
         if !s.cwd.isEmpty { parts.append(URL(fileURLWithPath: s.cwd).lastPathComponent) }
         if let info = TranscriptInfo.read(s.transcript) {
             parts.append(info.model)
-            parts.append("\(info.tokens / 1000)k токенів")
+            parts.append(tr("\(info.tokens / 1000)k токенів", "\(info.tokens / 1000)k tokens"))
         }
         parts.append(Apps.name(for: s.host))
-        if sessions.count > 1 { parts.append("сесій: \(sessions.count)") }
+        if sessions.count > 1 { parts.append(tr("сесій: \(sessions.count)", "sessions: \(sessions.count)")) }
         return parts.joined(separator: " · ")
     }
 

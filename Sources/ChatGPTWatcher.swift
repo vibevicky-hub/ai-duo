@@ -74,11 +74,11 @@ final class ChatGPTWatcher {
         s.focused = frontmost
         if writing, s.mood != .working {
             s = Source(mood: .working, since: now, seen: now, focused: frontmost,
-                       text: Texts.next("chatgpt_working", fallback: "ChatGPT пише"))
+                       text: Texts.next("chatgpt_working", fallback: tr("ChatGPT пише", "ChatGPT is writing")))
         } else if !writing, s.mood == .working {
             let started = s.since
             s = Source(mood: .done, since: now, seen: now, focused: frontmost,
-                       text: Texts.next("chatgpt_done", fallback: "ChatGPT відповів. Твоя черга"))
+                       text: Texts.next("chatgpt_done", fallback: tr("ChatGPT відповів. Твоя черга", "ChatGPT answered. Your turn")))
             s.took = now.timeIntervalSince(started)
         } else if s.mood == .done, frontmost, now.timeIntervalSince(s.since) > 8 {
             s.mood = .idle   // you are looking at it already
@@ -154,14 +154,14 @@ final class ChatGPTWatcher {
     }()
 
     /// Codex event -> what to say it's doing.
-    private static let codexActivity: [String: String] = [
-        "exec_command_begin": "Запускає команду",
-        "patch_apply_begin": "Редагує файли",
-        "web_search_begin": "Шукає в інтернеті",
-        "mcp_tool_call_begin": "Користується інструментом",
-        "agent_reasoning": "Думає", "agent_reasoning_delta": "Думає",
-        "agent_message": "Пише відповідь", "agent_message_delta": "Пише відповідь",
-    ]
+    private static var codexActivity: [String: String] { [
+        "exec_command_begin": tr("Запускає команду", "Running a command"),
+        "patch_apply_begin": tr("Редагує файли", "Editing files"),
+        "web_search_begin": tr("Шукає в інтернеті", "Searching the web"),
+        "mcp_tool_call_begin": tr("Користується інструментом", "Using a tool"),
+        "agent_reasoning": tr("Думає", "Thinking"), "agent_reasoning_delta": tr("Думає", "Thinking"),
+        "agent_message": tr("Пише відповідь", "Writing the answer"), "agent_message_delta": tr("Пише відповідь", "Writing the answer"),
+    ] }
 
     private func pollCodex() {
         // TOUCHPETS_CODEX_DIR lets tests point at a scratch folder instead of the real logs.
@@ -251,11 +251,11 @@ final class ChatGPTWatcher {
             if let last = lastLifecycle(h, size: size) {
                 let age = Date().timeIntervalSince(last.at)
                 if last.type == "task_started" && Date().timeIntervalSince(modified) < 30 * 60 {
-                    s.mood = .working; s.since = last.at; s.activity = "Думає"
-                    s.text = Texts.next("chatgpt_working", fallback: "ChatGPT пише")
+                    s.mood = .working; s.since = last.at; s.activity = tr("Думає", "Thinking")
+                    s.text = Texts.next("chatgpt_working", fallback: tr("ChatGPT пише", "ChatGPT is writing"))
                 } else if last.type == "task_complete" && age < 120 {
                     s.mood = .done; s.since = last.at
-                    s.text = Texts.next("chatgpt_done", fallback: "ChatGPT відповів. Твоя черга")
+                    s.text = Texts.next("chatgpt_done", fallback: tr("ChatGPT відповів. Твоя черга", "ChatGPT answered. Your turn"))
                 }
             }
             codex[key] = s
@@ -299,7 +299,7 @@ final class ChatGPTWatcher {
             }
             switch type {
             case "task_started":
-                s.mood = .working; s.since = when; s.activity = "Думає"
+                s.mood = .working; s.since = when; s.activity = tr("Думає", "Thinking")
             case "task_complete":
                 if s.mood == .working || s.mood == .permission || s.mood == .question {
                     s.took = when.timeIntervalSince(s.since)
@@ -321,10 +321,10 @@ final class ChatGPTWatcher {
         }
         if s.mood != before || s.text.isEmpty {
             switch s.mood {
-            case .working: s.text = Texts.next("chatgpt_working", fallback: "ChatGPT пише")
-            case .done: s.text = Texts.next("chatgpt_done", fallback: "ChatGPT відповів. Твоя черга")
-            case .permission: s.text = Texts.next("chatgpt_wait", fallback: "ChatGPT чекає на тебе")
-            case .question: s.text = Texts.next("chatgpt_question", fallback: "ChatGPT питає")
+            case .working: s.text = Texts.next("chatgpt_working", fallback: tr("ChatGPT пише", "ChatGPT is writing"))
+            case .done: s.text = Texts.next("chatgpt_done", fallback: tr("ChatGPT відповів. Твоя черга", "ChatGPT answered. Your turn"))
+            case .permission: s.text = Texts.next("chatgpt_wait", fallback: tr("ChatGPT чекає на тебе", "ChatGPT is waiting for you"))
+            case .question: s.text = Texts.next("chatgpt_question", fallback: tr("ChatGPT питає", "ChatGPT is asking"))
             default: break
             }
         }
@@ -357,15 +357,15 @@ final class ChatGPTWatcher {
 
     var status: PetStatus {
         guard let top else {
-            return PetStatus(mood: .off, text: "", detail: "ChatGPT зараз не відкритий", count: 0)
+            return PetStatus(mood: .off, text: "", detail: tr("ChatGPT зараз не відкритий", "ChatGPT isn't open right now"), count: 0)
         }
-        var detail = Texts.label(.chatgpt) + " · " + (top.key == "app" ? "застосунок" : "задача Codex")
+        var detail = Texts.label(.chatgpt) + " · " + (top.key == "app" ? tr("застосунок", "app") : tr("задача Codex", "Codex task"))
         if top.key == "app" && !accessibilityAllowed {
-            detail += " · дай дозвіл «Універсальний доступ» у меню AI Duo"
+            detail += tr(" · дай дозвіл «Універсальний доступ» у меню AI Duo", " · allow Accessibility in the AI Duo menu")
         } else if top.source.mood == .done || top.source.mood == .idle {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
-            detail += " · остання зміна о " + f.string(from: top.source.since)
+            detail += tr(" · остання зміна о ", " · last change at ") + f.string(from: top.source.since)
         }
         let all = allSources.map(\.1.mood)
         let count = all.filter { $0 == top.source.mood }.count
@@ -381,10 +381,10 @@ final class ChatGPTWatcher {
                 st.text = verbs[(seed + Int(now.timeIntervalSince1970 / 9) * 5) % verbs.count]   // a new verb every 9 s
             }
             st.dots = Int(now.timeIntervalSince1970 * 2.5) % 4
-            let doing = doingLabel.update(top.source.activity.isEmpty ? "Пише відповідь" : top.source.activity)
+            let doing = doingLabel.update(top.source.activity.isEmpty ? tr("Пише відповідь", "Writing the answer") : top.source.activity)
             st.sub = doing + " · " + Words.duration(now.timeIntervalSince(top.source.since))
         case .done:
-            if let t = top.source.took, t >= 1 { st.sub = "за " + Words.duration(t) }
+            if let t = top.source.took, t >= 1 { st.sub = tr("за ", "in ") + Words.duration(t) }
         default:
             break
         }

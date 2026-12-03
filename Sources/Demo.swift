@@ -7,18 +7,18 @@ final class Demo {
     struct Step { let mode: DisplayMode; let modeName: String; let hint: String }
     /// Only the places this Mac has (no drawn notch on a Mac without one).
     static var steps: [Step] { allSteps.filter { $0.mode.isAvailable } }
-    static let allSteps: [Step] = [
-        Step(mode: .notch, modeName: "Навколо чубчика", hint: "Наведи мишку на чорний виступ угорі, щоб побачити текст"),
-        Step(mode: .menubar, modeName: "У рядку меню", hint: "Дивись угору праворуч, біля годинника"),
-        Step(mode: .touchbar, modeName: "Touch Bar", hint: "Дивись на Touch Bar над клавіатурою"),
-    ]
+    static var allSteps: [Step] { [
+        Step(mode: .notch, modeName: tr("Навколо чубчика", "Around the notch"), hint: tr("Наведи мишку на чорний виступ угорі, щоб побачити текст", "Hover over the black island at the top to see the text")),
+        Step(mode: .menubar, modeName: tr("У рядку меню", "In the menu bar"), hint: tr("Дивись угору праворуч, біля годинника", "Look at the top right, next to the clock")),
+        Step(mode: .touchbar, modeName: "Touch Bar", hint: tr("Дивись на Touch Bar над клавіатурою", "Look at the Touch Bar above the keyboard")),
+    ] }
     /// Each mode shows: resting, both working, Claude needs you, both done.
-    static let phases: [(name: String, seconds: Double)] = [
-        ("Обидва відпочивають: посередині мем дня", 6),
-        ("Обидва працюють", 7),
-        ("Claude просить дозволу, ChatGPT ще варить", 6),
-        ("Обидва закінчили", 6),
-    ]
+    static var phases: [(name: String, seconds: Double)] { [
+        (tr("Обидва відпочивають: посередині мем дня", "Both resting: meme of the day in the middle"), 6),
+        (tr("Обидва працюють", "Both working"), 7),
+        (tr("Claude просить дозволу, ChatGPT ще варить", "Claude asks permission, ChatGPT is still cooking"), 6),
+        (tr("Обидва закінчили", "Both done"), 6),
+    ] }
     static var stepLength: Double { phases.map(\.seconds).reduce(0, +) }
 
     private let start = Date()
@@ -39,7 +39,7 @@ final class Demo {
             phase += 1
         }
         let step = Demo.steps[stepIndex]
-        caption.show("Демо \(stepIndex + 1)/\(Demo.steps.count) · \(step.modeName)",
+        caption.show(tr("Демо \(stepIndex + 1)/\(Demo.steps.count) · \(step.modeName)", "Demo \(stepIndex + 1)/\(Demo.steps.count) · \(step.modeName)"),
                      "\(Demo.phases[phase].name). \(step.hint)")
         let dots = Int(Date().timeIntervalSince1970 * 2.5) % 4
         let secs = Int(inStep) + 3
@@ -48,14 +48,14 @@ final class Demo {
         case 0:
             c = PetStatus(mood: .idle); g = PetStatus(mood: .idle)
         case 1:
-            c = PetStatus(mood: .working, text: "Мізкує", sub: "Редагує файли · \(secs)с", dots: dots)
-            g = PetStatus(mood: .working, text: "Помішує", sub: "Пише відповідь · \(secs)с", dots: dots)
+            c = PetStatus(mood: .working, text: tr("Мізкує", "Pondering"), sub: tr("Редагує файли · \(secs)с", "Editing files · \(secs)s"), dots: dots)
+            g = PetStatus(mood: .working, text: tr("Помішує", "Stirring"), sub: tr("Пише відповідь · \(secs)с", "Writing the answer · \(secs)s"), dots: dots)
         case 2:
-            c = PetStatus(mood: .permission, text: "Колеги, підсвічу моментик", sub: "хоче запустити команду")
-            g = PetStatus(mood: .working, text: "Солить на око", sub: "Пише відповідь · \(secs + 7)с", dots: dots)
+            c = PetStatus(mood: .permission, text: tr("Колеги, підсвічу моментик", "Colleagues, quick heads-up"), sub: tr("хоче запустити команду", "wants to run a command"))
+            g = PetStatus(mood: .working, text: tr("Солить на око", "Salting by eye"), sub: tr("Пише відповідь · \(secs + 7)с", "Writing the answer · \(secs + 7)s"), dots: dots)
         default:
-            c = PetStatus(mood: .done, text: "Готово, приймай роботу", sub: "за 21с")
-            g = PetStatus(mood: .done, text: "Подано! Твоя черга", sub: "за 14с")
+            c = PetStatus(mood: .done, text: tr("Готово, приймай роботу", "Done, come check it out"), sub: tr("за 21с", "in 21s"))
+            g = PetStatus(mood: .done, text: tr("Подано! Твоя черга", "Served! Your turn"), sub: tr("за 14с", "in 14s"))
         }
         return (step, phase, inStep, c, g)
     }

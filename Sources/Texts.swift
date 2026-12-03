@@ -1,9 +1,11 @@
 import Foundation
 
-/// Phrases from texts.txt (the user's editable copy, falling back to the bundled one).
+/// Phrases and memes built into the app: texts.txt (Ukrainian) or texts-en.txt (English).
+/// They come with each version of the app and can't be edited by the person using it.
 enum Texts {
     private static var cache: [String: [String]] = [:]
     private static var loadedAt: Date?
+    private static var loadedFrom: URL?
     private static var counters: [String: Int] = [:]
 
     static func lines(_ key: String) -> [String] {
@@ -32,7 +34,8 @@ enum Texts {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         let today = f.string(from: Date())
-        let dayKey = "ofTheDay.\(key).date", textKey = "ofTheDay.\(key).text"
+        let lang = Lang.current == .uk ? "" : ".en"          // each language keeps its own meme of the day
+        let dayKey = "ofTheDay.\(key)\(lang).date", textKey = "ofTheDay.\(key)\(lang).text"
         let previous = d.string(forKey: textKey)
         if d.string(forKey: dayKey) == today, let p = previous, all.contains(p) { return p }
         // A new day (or today's meme was deleted): take the one after yesterday's.
@@ -45,11 +48,12 @@ enum Texts {
     }
 
     private static func reloadIfChanged() {
-        let url = FileManager.default.fileExists(atPath: Paths.texts.path) ? Paths.texts : Paths.resource("texts.txt")
-        guard let url else { return }
+        guard let url = Paths.resource(Lang.current.textsFile) else { return }
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        if let loadedAt, let modified, modified <= loadedAt, !cache.isEmpty { return }
+        if url == loadedFrom, let loadedAt, let modified, modified <= loadedAt, !cache.isEmpty { return }
         loadedAt = Date()
+        loadedFrom = url
+        counters = [:]
         guard let raw = try? String(contentsOf: url, encoding: .utf8) else { return }
         var result: [String: [String]] = [:]
         var section = ""

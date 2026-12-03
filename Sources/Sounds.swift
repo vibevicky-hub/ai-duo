@@ -21,7 +21,7 @@ enum Sounds {
     ]
 
     static func title(_ pet: Pet, _ event: Event) -> String {
-        Texts.label(pet) + (event == .calls ? " кличе" : " готово")
+        Texts.label(pet) + (event == .calls ? tr(" кличе", " calls") : tr(" готово", " is done"))
     }
 
     private static var lastPlayed: [String: Date] = [:]

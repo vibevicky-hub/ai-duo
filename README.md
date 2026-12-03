@@ -9,23 +9,41 @@
 
 <p align="center"><b>Claude і ChatGPT поруч</b> · Claude and ChatGPT, side by side</p>
 
+<p align="center"><img src="docs/touchbar-en.gif" alt="AI Duo on the Touch Bar: Claude and ChatGPT working, asking for you, done" width="720"></p>
 
-**EN:** Two pixel pets for your Mac that show what your AI assistants are doing:
-a little builder for Claude and a little chef for ChatGPT. They work, wait for you, celebrate,
-and show a silly meme of the day when nothing is going on. They live on the Touch Bar,
-around the notch or in the menu bar.
+## What it is
+
+Two tiny pixel heroes live on your Mac: one is **Claude**, the other is **ChatGPT**.
+Each one shows how its tasks are going: working, waiting for you, or done.
+
+When one of them needs you (a question, a permission), it pings you and grabs your attention.
+So you don't have to sit in the chat and watch what's happening. Do your own thing, even watch
+a movie: they'll let you know when you're needed and when the work is done.
+
+They live on the Touch Bar, around the notch or in the menu bar next to the clock.
+The app speaks English or Ukrainian, following your Mac.
+
+<p align="center"><img src="docs/menubar-en.png" alt="The two heroes in the menu bar next to the clock" width="420">
+&nbsp;&nbsp;<img src="docs/menu-en.png" alt="The AI Duo menu" width="300"></p>
 
 AI Duo is an independent fan project. It is **not affiliated with, endorsed by or sponsored
 by Anthropic or OpenAI**. "Claude" and "ChatGPT" are trademarks of their owners and are used here
-only to say which app each pet is watching.
+only to say which app each hero is watching.
 
 ---
 
 ## Що це
 
-Два піксельні персонажі на твоєму Mac:
+На твоєму Mac живуть два малесенькі піксельні герої: **Claude** і **ChatGPT**.
+Кожен показує, як ідуть його задачі: працює, чекає на тебе чи вже все готово.
 
-- **Claude** (застосунок Claude і Claude Code в Терміналі): помаранчевий піксельний персонаж;
+Коли без тебе не обійтися (питання чи дозвіл), герой тебе пінгує й привертає увагу.
+Тож не треба весь час сидіти в чаті й дивитися, що там відбувається. Займайся своїми справами,
+хоч фільм дивись: вони самі скажуть, коли потрібна твоя відповідь і коли робота готова.
+
+<p align="center"><img src="docs/touchbar-uk.gif" alt="AI Duo на Touch Bar українською" width="720"></p>
+
+- **Claude** (застосунок Claude і Claude Code в Терміналі): помаранчевий піксельний будівельник;
 - **ChatGPT** (застосунок ChatGPT і його задачі Codex): синій кухар у ковпаку («let him cook»).
 
 Що вони показують:
@@ -37,13 +55,16 @@ only to say which app each pet is watching.
 | чекає на тебе | питання чи дозвіл: Claude знизує плечима з «?», кухар підкидає паличку з «?» |
 | готово | Claude танцює й ставить прапорець, кухар знімає кришку з таці з варениками |
 
-Натиснути на персонажа — відкриється відповідний застосунок. Затиснути — з'являться деталі.
+Натиснеш на персонажа, і відкриється його застосунок. Затиснеш, і з'являться деталі.
+
+<p align="center"><img src="docs/menubar-uk.png" alt="Герої в рядку меню біля годинника" width="420">
+&nbsp;&nbsp;<img src="docs/menu-uk.png" alt="Меню AI Duo" width="300"></p>
 
 ### Де живуть персонажі
 
 Програма обирає сама, а в меню AI Duo → «Де показувати» можна змінити:
 
-1. **Touch Bar** (MacBook Pro 2016–2022);
+1. **Touch Bar** (MacBook Pro 2016-2022);
 2. **навколо чубчика** (MacBook з виїмкою під камеру); текст з'являється лише при наведенні мишки;
 3. **у рядку меню** біля годинника, на будь-якому Mac;
 
@@ -53,7 +74,7 @@ only to say which app each pet is watching.
 
 **Найпростіше: завантажити.** На сторінці [Releases](https://github.com/vibevicky-hub/ai-duo/releases/latest)
 завантаж `AI-Duo-….dmg`, відкрий і перетягни AI Duo у «Програми».
-Перший запуск: macOS напише, що не може перевірити програму (AI Duo — незалежний проєкт, Apple його
+Перший запуск: macOS напише, що не може перевірити програму (AI Duo незалежний проєкт, і Apple його
 не перевіряла). Тоді «Системні параметри» → «Конфіденційність і безпека» → «Усе одно відкрити». Один раз.
 
 **Через Homebrew (без цього попередження):**
@@ -95,15 +116,19 @@ AI Duo нічого не надсилає в інтернет і не відкр
 Скрипт робить `build/AI-Duo-<версія>.dmg`, архів коду для Homebrew і оновлює рецепт `packaging/ai-duo.rb`.
 Версія задається в `build.sh` (`CFBundleShortVersionString`).
 
-## Свої фрази
+## Фрази й меми
 
-Меню AI Duo → **«Мої фрази й меми…»**. Це звичайний текстовий файл:
+Фрази персонажів і меми вбудовані в програму, змінити їх у налаштуваннях не можна.
+Вони лежать у `Resources/texts.txt` (українською) і `Resources/texts-en.txt` (англійською):
 
-- `[idle]`: меми й дурні мотиваційні фрази (за замовчуванням одна на весь день);
-- `[claude_working]`: смішні дієслова, поки Claude працює;
-- `[claude_permission]`, `[claude_question]`, `[claude_done]`, `[chatgpt_working]`, `[chatgpt_wait]`, `[chatgpt_question]`, `[chatgpt_done]`.
+- `[idle]`: меми (мем дня, один на весь день);
+- `[claude_working]`, `[chatgpt_working]`: смішні дієслова, поки персонаж працює;
+- `[claude_permission]`, `[claude_question]`, `[claude_done]`, `[chatgpt_wait]`, `[chatgpt_question]`, `[chatgpt_done]`.
 
-Зміни підхоплюються одразу, перезапускати нічого не треба.
+## Мова
+
+Програма говорить мовою Mac: українською на українському Mac, англійською на будь-якому іншому.
+Змінити можна в меню AI Duo → **«Мова · Language»**.
 
 ## Звуки
 

@@ -16,9 +16,9 @@ enum ShowPolicy: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .smart: return "Ховати, поки грає відео, презентація чи дзвінок"
-        case .whenNeeded: return "Лише коли тебе кличуть або щось готово"
-        case .always: return "Завжди"
+        case .smart: return tr("Завжди, крім відео, презентацій і дзвінків", "Always, except during videos, slides and calls")
+        case .whenNeeded: return tr("Лише коли кличуть або щось готово", "Only when you're needed or something's done")
+        case .always: return tr("Завжди, навіть під час відео", "Always, even during videos")
         }
     }
 }
