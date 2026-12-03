@@ -1,0 +1,4 @@
+build/
+.DS_Store
+# Internal design notes, not part of the project
+brief-*.md

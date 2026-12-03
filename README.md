@@ -1,0 +1,166 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark.png">
+    <img src="docs/wordmark-dark.png" alt="AI Duo" width="300">
+  </picture>
+</p>
+
+<p align="center"><img src="docs/AppIcon-1024.png" alt="AI Duo icon" width="128"></p>
+
+<p align="center"><b>Claude і ChatGPT поруч</b> · Claude and ChatGPT, side by side</p>
+
+
+**EN:** Two pixel pets for your Mac that show what your AI assistants are doing:
+a little builder for Claude and a little chef for ChatGPT. They work, wait for you, celebrate,
+and show a silly meme of the day when nothing is going on. They live on the Touch Bar,
+around the notch or in the menu bar.
+
+AI Duo is an independent fan project. It is **not affiliated with, endorsed by or sponsored
+by Anthropic or OpenAI**. "Claude" and "ChatGPT" are trademarks of their owners and are used here
+only to say which app each pet is watching.
+
+---
+
+## Що це
+
+Два піксельні персонажі на твоєму Mac:
+
+- **Claude** (застосунок Claude і Claude Code в Терміналі): помаранчевий піксельний персонаж;
+- **ChatGPT** (застосунок ChatGPT і його задачі Codex): синій кухар у ковпаку («let him cook»).
+
+Що вони показують:
+
+| Стан | Що відбувається |
+|---|---|
+| спокій | нічого не відбувається, показується мем дня |
+| працює | Claude будує вежу по цеглинці, кухар ChatGPT мішає в казанку, поруч видно, що саме робиться і скільки часу |
+| чекає на тебе | питання чи дозвіл: Claude знизує плечима з «?», кухар підкидає паличку з «?» |
+| готово | Claude танцює й ставить прапорець, кухар знімає кришку з таці з варениками |
+
+Натиснути на персонажа — відкриється відповідний застосунок. Затиснути — з'являться деталі.
+
+### Де живуть персонажі
+
+Програма обирає сама, а в меню AI Duo → «Де показувати» можна змінити:
+
+1. **Touch Bar** (MacBook Pro 2016–2022);
+2. **навколо чубчика** (MacBook з виїмкою під камеру); текст з'являється лише при наведенні мишки;
+3. **у рядку меню** біля годинника, на будь-якому Mac;
+
+## Встановлення
+
+Потрібна macOS 11 або новіша.
+
+**Найпростіше: завантажити.** На сторінці [Releases](https://github.com/vibevicky-hub/ai-duo/releases/latest)
+завантаж `AI-Duo-….dmg`, відкрий і перетягни AI Duo у «Програми».
+Перший запуск: macOS напише, що не може перевірити програму (AI Duo — незалежний проєкт, Apple його
+не перевіряла). Тоді «Системні параметри» → «Конфіденційність і безпека» → «Усе одно відкрити». Один раз.
+
+**Через Homebrew (без цього попередження):**
+
+```bash
+brew install vibevicky-hub/tap/ai-duo
+```
+
+```bash
+ai-duo
+```
+
+Homebrew збирає програму прямо на твоєму Mac (приблизно хвилина), тому macOS її не блокує.
+
+**Зібрати самостійно** (потрібні Xcode Command Line Tools: `xcode-select --install`):
+
+```bash
+./build.sh && open "build/AI Duo.app"
+```
+
+### Підключення
+
+AI Duo живе в рядку меню (значок із двома голівками). У його меню → **«Підключення»**:
+
+- **«Підключити Claude…»**: додає маленький скрипт у `~/.claude/settings.json`
+  (поруч зберігається копія `settings.json.touchpets-backup`). Відкриті сесії Claude треба перезапустити.
+- **ChatGPT**: задачі Codex у застосунку ChatGPT програма бачить сама, з журналу `~/.codex/sessions`
+  (читає лише назви подій, без тексту розмов). Для звичайних чатів потрібен дозвіл «Універсальний доступ»
+  (пункт «Стежити за звичайними чатами ChatGPT…»).
+
+AI Duo нічого не надсилає в інтернет і не відкриває жодних мережевих портів.
+
+### Новий випуск (для автора)
+
+```bash
+./make-release.sh
+```
+
+Скрипт робить `build/AI-Duo-<версія>.dmg`, архів коду для Homebrew і оновлює рецепт `packaging/ai-duo.rb`.
+Версія задається в `build.sh` (`CFBundleShortVersionString`).
+
+## Свої фрази
+
+Меню AI Duo → **«Мої фрази й меми…»**. Це звичайний текстовий файл:
+
+- `[idle]`: меми й дурні мотиваційні фрази (за замовчуванням одна на весь день);
+- `[claude_working]`: смішні дієслова, поки Claude працює;
+- `[claude_permission]`, `[claude_question]`, `[claude_done]`, `[chatgpt_working]`, `[chatgpt_wait]`, `[chatgpt_question]`, `[chatgpt_done]`.
+
+Зміни підхоплюються одразу, перезапускати нічого не треба.
+
+## Звуки
+
+Коли персонаж кличе (питання чи дозвіл) або закінчив, грає коротка піксельна мелодія:
+у Claude і ChatGPT свої. Під час відео й дзвінків AI Duo мовчить.
+Меню AI Duo → **«Звуки»**: увімкнути, вимкнути або послухати кожну.
+
+Свій звук: поклади WAV із такою самою назвою в `~/Library/Application Support/TouchPets/sounds`
+(вбудовані лежать у `Resources/sounds`).
+
+## Свої персонажі (скіни)
+
+Поклади PNG-кадри в папку `~/Library/Application Support/TouchPets/characters`:
+
+```
+<хто>_<стан>_<номер>.png
+```
+
+- `хто`: `claude` або `chatgpt`;
+- `стан`: `idle`, `work`, `wait`, `done`;
+- розмір кадру **60×60** або ширше, до **90×60** (як кухар), **прозорий фон**, фон бару чорний.
+
+Твої кадри замінюють вбудовані **стан за станом**. Наприклад, якщо додаси лише
+`chatgpt_wait_1.png … chatgpt_wait_4.png`, зміниться тільки «чекає на тебе».
+Для Claude стани, яких немає у папці, грає оригінальна анімація.
+
+Тривалість кадрів задається файлом `*.json` у тій самій папці:
+
+```json
+{
+  "animations": [
+    { "state": "wait", "frames": [
+      { "file": "chatgpt_wait_1.png", "duration_ms": 200 },
+      { "file": "chatgpt_wait_2.png", "duration_ms": 900 }
+    ] }
+  ]
+}
+```
+
+> **Важливо:** клади в папку лише малюнки, на які маєш право. Персонажі інших компаній
+> (наприклад, з їхніх застосунків) можна тримати в себе, але не варто поширювати разом із програмою.
+
+## Інструменти для малюнків
+
+- `tools/make-chef.swift`: малює кухаря ChatGPT (`chatgpt_*` у `Resources/characters`).
+- `tools/make-sounds.swift`: створює мелодії (`Resources/sounds/*.wav`), ноти записані прямо у файлі.
+- `tools/make-brick-work.swift`: з 4 кадрів «цегляного жарту» робить будівництво по цеглинці
+  (`claude_work_*`): одна цеглинка на удар молотка, ряд за рядом знизу догори.
+
+Як запускати, написано на початку кожного файлу.
+
+## Подяки та ліцензії
+
+- Анімація персонажа Claude (ходьба, молоток, «?», танець, прапорець) перенесена з
+  [touchbar-claude](https://github.com/nokzon/touchbar-claude) © 2026 Janelle Tan, ліцензія MIT:
+  `Sources/ClaudeMascot.swift`, `Resources/characters/LICENSE-Claude.txt`.
+  Цегляна вежа намальована на основі цієї анімації.
+- Кухар ChatGPT: оригінальний персонаж цього проєкту.
+- Іконки й напис AI Duo: `docs/`, `Resources/brand/` (палітра в `docs/palette.md`).
+- **AI Duo поширюється за ліцензією MIT**: див. [LICENSE](LICENSE). Можна вільно користуватися, змінювати й поширювати, якщо зберігати цей файл ліцензії.
