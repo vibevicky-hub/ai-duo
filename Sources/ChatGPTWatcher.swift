@@ -21,7 +21,6 @@ final class ChatGPTWatcher {
     private var timer: Timer?
     private let axQueue = DispatchQueue(label: "touchpets.ax")
     private var scanning = false
-    private var enabledManualAX: Set<pid_t> = []
 
     var accessibilityAllowed: Bool { AXIsProcessTrusted() }
 
@@ -57,7 +56,8 @@ final class ChatGPTWatcher {
         let frontmost = running.isActive
         let bundle = running.bundleIdentifier ?? "?"
         axQueue.async { [weak self] in
-            guard let scan = self?.isWriting(pid: pid) else { return }
+            guard self != nil else { return }
+            let scan = StopButton.scan(pid: pid)
             DispatchQueue.main.async {
                 self?.scanning = false
                 self?.updateApp(writing: scan.writing, frontmost: frontmost)
@@ -84,41 +84,6 @@ final class ChatGPTWatcher {
             s.mood = .idle   // you are looking at it already
         }
         app = s
-    }
-
-    /// Walks the app's windows looking for a "Stop" button (shown while an answer is being written).
-    private func isWriting(pid: pid_t) -> (writing: Bool, visited: Int, labels: [String]) {
-        let root = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(root, 0.5)
-        if !enabledManualAX.contains(pid) {
-            // Electron-based apps only expose their UI after this.
-            AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-            enabledManualAX.insert(pid)
-        }
-        var queue: [AXUIElement] = [root]
-        var budget = 4000
-        var labels: [String] = []
-        while !queue.isEmpty && budget > 0 {
-            let el = queue.removeFirst()
-            budget -= 1
-            if string(el, kAXRoleAttribute) == kAXButtonRole {
-                let label = [kAXDescriptionAttribute, kAXTitleAttribute, kAXHelpAttribute, kAXIdentifierAttribute]
-                    .compactMap { string(el, $0) }.joined(separator: " ").lowercased()
-                if labels.count < 60 && !label.isEmpty && !labels.contains(label) { labels.append(label) }
-                if label.contains("stop") || label.contains("зупин") || label.contains("останов") {
-                    // Ignore voice / dictation buttons.
-                    if !label.contains("record") && !label.contains("voice") && !label.contains("dictat") {
-                        return (true, 4000 - budget, labels)
-                    }
-                }
-            }
-            var children: CFTypeRef?
-            if AXUIElementCopyAttributeValue(el, kAXChildrenAttribute as CFString, &children) == .success,
-               let list = children as? [AXUIElement] {
-                queue.append(contentsOf: list)
-            }
-        }
-        return (false, 4000 - budget, labels)
     }
 
     /// What the watcher sees, for troubleshooting: ~/Library/Application Support/TouchPets/chatgpt-debug.txt
@@ -361,7 +326,7 @@ final class ChatGPTWatcher {
         }
         var detail = Texts.label(.chatgpt) + " · " + (top.key == "app" ? tr("застосунок", "app") : tr("задача Codex", "Codex task"))
         if top.key == "app" && !accessibilityAllowed {
-            detail += tr(" · дай дозвіл «Універсальний доступ» у меню AI Duo", " · allow Accessibility in the AI Duo menu")
+            detail += tr(" · дай дозвіл «Доступність» у меню AI Duo", " · allow Accessibility in the AI Duo menu")
         } else if top.source.mood == .done || top.source.mood == .idle {
             let f = DateFormatter()
             f.dateFormat = "HH:mm"
