@@ -73,9 +73,9 @@ final class ClaudeWatcher {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.chatScanning = false
-                self.updateChat(writing: scan.writing)
+                if let writing = scan.writing { self.updateChat(writing: writing) }
                 self.writeDiagnostics("Claude app: running\nAccessibility: allowed\nElements seen: \(scan.visited)\n" +
-                    "Writing: \(scan.writing)\nButtons:\n" + scan.labels.joined(separator: "\n"))
+                    "Writing: \(scan.writing.map { "\($0)" } ?? "unknown (slow)")\nButtons:\n" + scan.labels.joined(separator: "\n"))
             }
         }
     }

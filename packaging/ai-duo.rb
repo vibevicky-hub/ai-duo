@@ -7,8 +7,8 @@
 class AiDuo < Formula
   desc "Two pixel pets show what Claude and ChatGPT are doing on your Mac"
   homepage "https://github.com/vibevicky-hub/ai-duo"
-  url "https://github.com/vibevicky-hub/ai-duo/releases/download/v0.2.1/ai-duo-0.2.1.tar.gz"
-  sha256 "407a091e13c8eea4b5b3819f05f69ea9999949dac33805c57bb66e4aeb62daaa"
+  url "https://github.com/vibevicky-hub/ai-duo/releases/download/v0.2.2/ai-duo-0.2.2.tar.gz"
+  sha256 "32896c0e3b6ad012a2ae8151aa50a79cbae73b1c960786ae796ae1f9dd318587"
   license "MIT"
 
   depends_on :macos

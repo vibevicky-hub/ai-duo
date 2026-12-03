@@ -45,6 +45,14 @@ final class ChatGPTWatcher {
     private func poll() {
         pollCodex()
         guard let running = runningApp else { app = nil; writeDiagnostics("ChatGPT app: not running"); return }
+        // The ChatGPT app built on Codex logs every chat, ordinary ones too, so its log is the whole
+        // truth and the window isn't looked at. Only the older ChatGPT app is followed through its window.
+        if running.bundleIdentifier == "com.openai.codex" {
+            if app == nil { app = Source(mood: .idle, since: Date(), seen: Date(), focused: false, text: "") }
+            app?.mood = .idle
+            writeDiagnostics("ChatGPT app: running (com.openai.codex), followed through its logs")
+            return
+        }
         guard accessibilityAllowed else {
             if app == nil { app = Source(mood: .idle, since: Date(), seen: Date(), focused: false, text: "") }
             writeDiagnostics("ChatGPT app: running (\(running.bundleIdentifier ?? "?"))\nAccessibility: NOT allowed")
@@ -58,11 +66,12 @@ final class ChatGPTWatcher {
         axQueue.async { [weak self] in
             guard self != nil else { return }
             let scan = StopButton.scan(pid: pid)
+            let windows = StopButton.windowsSummary(pid: pid)
             DispatchQueue.main.async {
                 self?.scanning = false
-                self?.updateApp(writing: scan.writing, frontmost: frontmost)
-                self?.writeDiagnostics("ChatGPT app: running (\(bundle))\nAccessibility: allowed\n" +
-                    "Elements seen: \(scan.visited)\nWriting: \(scan.writing)\nButtons:\n" + scan.labels.joined(separator: "\n"))
+                if let writing = scan.writing { self?.updateApp(writing: writing, frontmost: frontmost) }
+                self?.writeDiagnostics("ChatGPT app: running (\(bundle))\nAccessibility: allowed\n\(windows)\n" +
+                    "Elements seen: \(scan.visited)\nWriting: \(scan.writing.map { "\($0)" } ?? "unknown (slow)")\nButtons:\n" + scan.labels.joined(separator: "\n"))
             }
         }
     }
@@ -91,7 +100,8 @@ final class ChatGPTWatcher {
     private func writeDiagnostics(_ text: String) {
         guard Date().timeIntervalSince(lastDiagnostics) > 3 else { return }
         lastDiagnostics = Date()
-        try? (text + "\nUpdated: \(Date())\n").write(
+        let logs = codex.map { "\($0.key.prefix(36)): \($0.value.mood)" }.sorted().joined(separator: "\n")
+        try? (text + "\nCodex logs followed: \(codex.count)\n" + logs + "\nUpdated: \(Date())\n").write(
             to: Paths.support.appendingPathComponent("chatgpt-debug.txt"), atomically: true, encoding: .utf8)
     }
 
@@ -134,18 +144,30 @@ final class ChatGPTWatcher {
             ?? Paths.home.appendingPathComponent(".codex/sessions")
         let cal = Calendar.current
         let now = Date()
-        for back in 0...1 {
-            guard let day = cal.date(byAdding: .day, value: -back, to: now) else { continue }
+        // A log lives in the folder of the day its conversation began. Today's and yesterday's are
+        // checked every second; every 20 s all the others are swept too, because a conversation
+        // picked up again days later keeps writing into its old file.
+        var dirs: [URL] = (0...1).compactMap { back in
+            guard let day = cal.date(byAdding: .day, value: -back, to: now) else { return nil }
             let c = cal.dateComponents([.year, .month, .day], from: day)
-            let dir = root.appendingPathComponent(String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
-            let files = (try? FileManager.default.contentsOfDirectory(
+            return root.appendingPathComponent(String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+        }
+        if now.timeIntervalSince(lastCodexSweep) > 20 {
+            lastCodexSweep = now
+            olderCodexDirs = Self.dayFolders(under: root).filter { !dirs.contains($0) }
+        }
+        var files: [(URL, Date)] = []
+        for dir in dirs + olderCodexDirs {
+            let list = (try? FileManager.default.contentsOfDirectory(
                 at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-            for url in files where url.pathExtension == "jsonl" {
+            for url in list where url.pathExtension == "jsonl" {
                 let mod = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-                guard now.timeIntervalSince(mod) < 6 * 3600 else { continue }
-                readCodex(url, modified: mod)
+                if now.timeIntervalSince(mod) < 6 * 3600 { files.append((url, mod)) }
             }
         }
+        // Older folders only matter while one of their files is being written.
+        olderCodexDirs = olderCodexDirs.filter { dir in files.contains { $0.0.deletingLastPathComponent() == dir } }
+        for (url, mod) in files { readCodex(url, modified: mod) }
         let front = runningApp?.isActive ?? false
         for (k, v) in codex {
             if v.mood == .working && now.timeIntervalSince(v.seen) > 30 * 60 { codex[k]?.mood = .idle }
@@ -161,6 +183,20 @@ final class ChatGPTWatcher {
     private var ignoredCodex: Set<String> = []
 
     /// Reads the first line (session_meta) and tells whether this log is one of your own chats.
+    private var lastCodexSweep = Date.distantPast
+    private var olderCodexDirs: [URL] = []
+
+    /// Every sessions/YYYY/MM/DD folder. (A folder's own date doesn't change when a file inside it
+    /// grows, so the files themselves are checked by the caller.)
+    private static func dayFolders(under root: URL) -> [URL] {
+        let fm = FileManager.default
+        func subfolders(_ url: URL) -> [URL] {
+            ((try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey])) ?? [])
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        }
+        return subfolders(root).flatMap(subfolders).flatMap(subfolders)
+    }
+
     private static func isYourConversation(_ h: FileHandle) -> Bool {
         try? h.seek(toOffset: 0)
         var head = Data()
@@ -172,6 +208,8 @@ final class ChatGPTWatcher {
               let payload = meta["payload"] as? [String: Any] else { return true }
         if payload["parent_thread_id"] != nil { return false }
         if let source = payload["thread_source"] as? String, source != "user" { return false }
+        // Helpers the app starts by itself (reviewers, sub-agents) are marked as such.
+        if let source = payload["source"] as? [String: Any], source["subagent"] != nil { return false }
         return true
     }
 
@@ -245,6 +283,17 @@ final class ChatGPTWatcher {
             if isAnswer {
                 // Waiting for you is over once a tool's answer arrives: back to cooking.
                 if s.mood == .question || s.mood == .permission { s.mood = .working }
+                continue
+            }
+            // ChatGPT's final answer is out: it's done now, even if the task is only marked complete
+            // later (background steps can take minutes). Only the "phase" mark is read, not the text.
+            if s.mood == .working, head.contains("\"response_item\""), head.contains("\"message\""), head.contains("assistant") {
+                if let obj = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
+                   let payload = obj["payload"] as? [String: Any], payload["phase"] as? String == "final_answer" {
+                    let when = (obj["timestamp"] as? String).flatMap { isoFull.date(from: $0) } ?? Date()
+                    s.took = when.timeIntervalSince(s.since)
+                    s.mood = .done; s.since = when; s.seen = when
+                }
                 continue
             }
             guard head.contains("event_msg") || isCall,
