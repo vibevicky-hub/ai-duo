@@ -1,5 +1,37 @@
 import Cocoa
 
+/// The app's language: Ukrainian or English (memes, the pets' phrases and the menus).
+/// By default it follows the Mac's language: Ukrainian on a Ukrainian Mac, English everywhere else.
+enum Lang: String, CaseIterable {
+    case auto, uk, en
+
+    static var choice: Lang {
+        get { Lang(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .auto }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "language") }
+    }
+
+    static var current: Lang {
+        switch choice {
+        case .uk, .en: return choice
+        case .auto: return (Locale.preferredLanguages.first ?? "").hasPrefix("uk") ? .uk : .en
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .auto: return "Як у системі · Same as the Mac"
+        case .uk: return "Українська"
+        case .en: return "English"
+        }
+    }
+
+    /// The phrases file for this language.
+    var textsFile: String { self == .en ? "texts-en.txt" : "texts.txt" }
+}
+
+/// Ukrainian or English text, following the chosen language.
+func tr(_ uk: String, _ en: String) -> String { Lang.current == .uk ? uk : en }
+
 enum Pet: String {
     case claude, chatgpt
 }
@@ -38,10 +70,10 @@ enum DisplayMode: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .auto: return "Автоматично"
+        case .auto: return tr("Автоматично", "Automatic")
         case .touchbar: return "Touch Bar"
-        case .notch: return "Навколо чубчика"
-        case .menubar: return "У рядку меню"
+        case .notch: return tr("Навколо чубчика", "Around the notch")
+        case .menubar: return tr("У рядку меню", "In the menu bar")
         }
     }
 
@@ -82,7 +114,6 @@ enum Paths {
     static let home = FileManager.default.homeDirectoryForCurrentUser
     static let support = home.appendingPathComponent("Library/Application Support/TouchPets")
     static let characters = support.appendingPathComponent("characters")
-    static let texts = support.appendingPathComponent("texts.txt")
     static let claudeDir = home.appendingPathComponent(".claude/touchpets")
     static let events = claudeDir.appendingPathComponent("events")
     static let hookScript = claudeDir.appendingPathComponent("hook.sh")
@@ -99,10 +130,6 @@ enum Paths {
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         }
-        // Editable copy of the phrases, made once.
-        if !fm.fileExists(atPath: texts.path), let src = resource("texts.txt") {
-            try? fm.copyItem(at: src, to: texts)
-        }
         // Keep the installed Claude hook script in step with this version of the app.
         if HookInstaller.isInstalled, let src = resource("hook.sh") {
             try? fm.removeItem(at: hookScript)
@@ -115,16 +142,16 @@ enum Paths {
 enum Apps {
     static func name(for bundleId: String) -> String {
         switch bundleId {
-        case "com.anthropic.claudefordesktop": return "застосунок Claude"
-        case "com.apple.Terminal": return "Термінал"
+        case "com.anthropic.claudefordesktop": return tr("застосунок Claude", "Claude app")
+        case "com.apple.Terminal": return tr("Термінал", "Terminal")
         case "com.googlecode.iterm2": return "iTerm"
         case "com.microsoft.VSCode": return "VS Code"
         case "com.todesktop.230313mzl4w4u92": return "Cursor"
         case "dev.warp.Warp-Stable": return "Warp"
         case "com.mitchellh.ghostty": return "Ghostty"
         case "com.google.Chrome": return "Chrome"
-        case "com.openai.chat", "com.openai.codex": return "застосунок ChatGPT"
-        default: return bundleId.isEmpty ? "невідомо де" : bundleId
+        case "com.openai.chat", "com.openai.codex": return tr("застосунок ChatGPT", "ChatGPT app")
+        default: return bundleId.isEmpty ? tr("невідомо де", "somewhere") : bundleId
         }
     }
 

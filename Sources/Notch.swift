@@ -141,7 +141,7 @@ final class NotchView: NSView {
     private var lines: [Line] {
         if let d = details, d.until > Date() {
             let s = status(d.pet)
-            return [Line(pet: d.pet, text: s.detail.isEmpty ? "Поки нічого цікавого" : s.detail, color: .white)]
+            return [Line(pet: d.pet, text: s.detail.isEmpty ? tr("Поки нічого цікавого", "Nothing interesting yet") : s.detail, color: .white)]
         }
         // Without the mouse on it the island stays small: only the pets' animations, no text.
         guard hovering else { return [] }
@@ -279,7 +279,7 @@ enum Jokes {
     /// Meme of the day, or a fresh phrase when that mode is off.
     static func current() -> String {
         PetBarView.memeOfTheDay
-            ? Texts.ofTheDay("idle", fallback: "Добре роби, погано не роби")
-            : Texts.next("idle", fallback: "Добре роби, погано не роби")
+            ? Texts.ofTheDay("idle", fallback: tr("Добре роби, погано не роби", "Do good, don't do bad"))
+            : Texts.next("idle", fallback: tr("Добре роби, погано не роби", "Do good, don't do bad"))
     }
 }

@@ -13,7 +13,7 @@ swiftc -O -swift-version 5 \
   -framework Cocoa -framework Network \
   -o "$APP/Contents/MacOS/TouchPets"
 
-cp Resources/texts.txt Resources/hook.sh "$APP/Contents/Resources/"
+cp Resources/texts.txt Resources/texts-en.txt Resources/hook.sh "$APP/Contents/Resources/"
 cp -R Resources/characters Resources/brand Resources/sounds "$APP/Contents/Resources/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"   # the licence travels with the app

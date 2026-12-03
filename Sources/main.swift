@@ -1,4 +1,5 @@
 import Cocoa
+import ImageIO
 
 // Command-line helpers for install scripts: --install-hooks / --uninstall-hooks
 if CommandLine.arguments.contains("--install-hooks") || CommandLine.arguments.contains("--uninstall-hooks") {
@@ -12,32 +13,47 @@ if CommandLine.arguments.contains("--install-hooks") || CommandLine.arguments.co
     }
 }
 
-// Developer helper: draws the bar (as on the Touch Bar) in a few states into floating.png.
+// Developer helper: draws the Touch Bar strip in the main states into floating.png, with real
+// phrases in the app's language (add "-language en" or "-language uk" to pick one).
 if let i = CommandLine.arguments.firstIndex(of: "--render-floating"), i + 1 < CommandLine.arguments.count {
     let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    let cw = PetStatus(mood: .working, text: "Мізкує", sub: "Редагує файли · 12с", dots: 3)
-    let gw = PetStatus(mood: .working, text: "Помішує", sub: "Запускає команду · 8с", dots: 2)
+    func pick(_ key: String, _ n: Int) -> String { let l = Texts.lines(key); return l.isEmpty ? "" : l[n % l.count] }
+    let off = PetStatus(mood: .off)
+    let cw = PetStatus(mood: .working, text: pick("claude_working", 0), sub: Words.doing("Read") + " · " + Words.duration(12), dots: 3)
+    let gw = PetStatus(mood: .working, text: pick("chatgpt_working", 1),
+                       sub: tr("Пише відповідь", "Writing the answer") + " · " + Words.duration(8), dots: 2)
     let cases: [(PetStatus, Double, PetStatus)] = [
-        (PetStatus(mood: .idle), 4.6, PetStatus(mood: .idle)),                     // both idle: meme in the middle
-        (cw, 4.5, PetStatus(mood: .off)),                                           // only Claude in use
-        (PetStatus(mood: .off), 0, gw),                                             // only ChatGPT in use
-        (cw, 4.5, gw),                                                              // both busy: each talks on its side
-        (PetStatus(mood: .permission, text: "Колеги, підсвічу моментик", sub: "хоче запустити команду"), 0.3,
-         PetStatus(mood: .done, text: "Подано! Твоя черга", sub: "за 2хв 5с")),
+        (PetStatus(mood: .idle), 4.6, PetStatus(mood: .idle)),                     // both idle: meme of the day
+        (cw, 4.5, off),                                                             // only Claude working
+        (off, 0, gw),                                                               // only ChatGPT working
+        (cw, 4.5, gw),                                                              // both working
+        (PetStatus(mood: .permission, text: pick("claude_permission", 0), sub: Words.wants("Bash")), 0.3, off),
+        (off, 0, PetStatus(mood: .question, text: pick("chatgpt_question", 1))),
+        (PetStatus(mood: .question, text: pick("claude_question", 8)), 0.3, PetStatus(mood: .permission, text: pick("chatgpt_wait", 0))),
+        (PetStatus(mood: .done, text: pick("claude_done", 1), sub: tr("за ", "in ") + Words.duration(21)), 1.0, off),
+        (off, 0, PetStatus(mood: .done, text: pick("chatgpt_done", 1), sub: tr("за ", "in ") + Words.duration(125))),
     ]
-    let size = NSSize(width: 560, height: 44), gap: CGFloat = 10
+    let bar = NSSize(width: 600, height: 30), pad: CGFloat = 8, gap: CGFloat = 10
+    let size = NSSize(width: bar.width + 2 * pad, height: bar.height + 2 * pad)
     let total = NSSize(width: size.width + 2 * gap, height: (size.height + gap) * CGFloat(cases.count) + gap)
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(total.width * 2), pixelsHigh: Int(total.height * 2),
                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     rep.size = total
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    NSColor(calibratedRed: 0.55, green: 0.62, blue: 0.72, alpha: 1).setFill()
+    NSRect(origin: .zero, size: total).fill()
+    NSGraphicsContext.restoreGraphicsState()
     for (n, (c, t, g)) in cases.enumerated() {
         MoodClock.shared.pretend(.claude, c.mood.mascot, elapsed: t)
         MoodClock.shared.pretend(.chatgpt, g.mood.mascot, elapsed: 0.6)
-        let v = PetBarView(frame: NSRect(x: 0, y: 0, width: size.width - 16, height: size.height - 10))
+        let v = PetBarView(frame: NSRect(origin: .zero, size: bar))
         v.claude = c
         v.chatgpt = g
         let barRep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+        v.cacheDisplay(in: v.bounds, to: barRep)            // phrases start fading in…
+        Thread.sleep(forTimeInterval: 0.9)                  // …so draw again once they're fully shown
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: barRep)
         NSColor.black.setFill()
@@ -46,14 +62,215 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-floating"), i + 1 < Co
         v.cacheDisplay(in: v.bounds, to: barRep)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        if n == 0 { NSColor(calibratedRed: 0.55, green: 0.62, blue: 0.72, alpha: 1).setFill(); NSRect(origin: .zero, size: total).fill() }
         let y = total.height - CGFloat(n + 1) * (size.height + gap)
         NSColor.black.setFill()
-        NSBezierPath(roundedRect: NSRect(x: gap, y: y, width: size.width, height: size.height), xRadius: 12, yRadius: 12).fill()
-        barRep.draw(in: NSRect(x: gap + 8, y: y + 5, width: size.width - 16, height: size.height - 10))
+        NSBezierPath(roundedRect: NSRect(x: gap, y: y, width: size.width, height: size.height), xRadius: 10, yRadius: 10).fill()
+        barRep.draw(in: NSRect(x: gap + pad, y: y + pad, width: bar.width, height: bar.height))
         NSGraphicsContext.restoreGraphicsState()
     }
     try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("floating.png"))
+    exit(0)
+}
+
+// Developer helper: pictures for the README in the app's language (add "-language en" or "-language uk"):
+// menubar-<lang>.png (the pair next to the clock, light and dark), menu-<lang>.png (the menu with
+// "When to show" open) and touchbar-<lang>.gif (the Touch Bar going through resting, working,
+// calling you and done).
+if let i = CommandLine.arguments.firstIndex(of: "--render-readme"), i + 1 < CommandLine.arguments.count {
+    let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+    let lang = Lang.current == .uk ? "uk" : "en"
+    func pick(_ key: String, _ n: Int) -> String { let l = Texts.lines(key); return l.isEmpty ? "" : l[n % l.count] }
+    func bitmap(_ size: NSSize, _ draw: () -> Void) -> NSBitmapImageRep {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        draw()
+        NSGraphicsContext.restoreGraphicsState()
+        return rep
+    }
+    func symbol(_ name: String, _ color: NSColor, _ pt: CGFloat) -> NSImage? {
+        guard let base = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: pt, weight: .regular)) else { return nil }
+        return NSImage(size: base.size, flipped: false) { r in
+            base.draw(in: r)
+            color.set()
+            r.fill(using: .sourceAtop)
+            return true
+        }
+    }
+
+    // 1. The pair in the menu bar, on a light and on a dark menu bar.
+    MoodClock.shared.pretend(.claude, Mood.working.mascot, elapsed: 4.5)
+    MoodClock.shared.pretend(.chatgpt, Mood.working.mascot, elapsed: 0.6)
+    let pets = PetPainter.menuBarImage(claude: .working, chatgpt: .working)
+    let stripW: CGFloat = 420, stripH: CGFloat = 24, gapY: CGFloat = 8
+    let clockText = tr("Ср 3 груд.  15:42", "Wed Dec 3  3:42 PM")
+    let menubar = bitmap(NSSize(width: stripW, height: stripH * 2 + gapY)) {
+        for (row, dark) in [false, true].enumerated() {
+            let y = row == 0 ? stripH + gapY : 0
+            let bg = dark ? NSColor(white: 0.14, alpha: 1) : NSColor(white: 0.95, alpha: 1)
+            let fg = dark ? NSColor(white: 0.95, alpha: 1) : NSColor(white: 0.1, alpha: 1)
+            bg.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: y, width: stripW, height: stripH), xRadius: 6, yRadius: 6).fill()
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.menuBarFont(ofSize: 0), .foregroundColor: fg]
+            let clock = NSAttributedString(string: clockText, attributes: attrs)
+            var x = stripW - 12 - clock.size().width
+            clock.draw(at: NSPoint(x: x, y: y + (stripH - clock.size().height) / 2))
+            for name in ["switch.2", "wifi", "battery.75"] {
+                guard let img = symbol(name, fg, 13) else { continue }
+                x -= img.size.width + 14
+                img.draw(in: NSRect(x: x, y: y + (stripH - img.size.height) / 2, width: img.size.width, height: img.size.height))
+            }
+            x -= pets.size.width + 18
+            pets.draw(in: NSRect(x: x, y: y + (stripH - pets.size.height) / 2, width: pets.size.width, height: pets.size.height))
+        }
+    }
+    try? menubar.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("menubar-\(lang).png"))
+
+    // 2. The menu, with "When to show" open.
+    enum Row { case pet(Pet, Mood, String), dim(String), sep, item(String), sub(String), open(String) }
+    let rows: [Row] = [
+        .pet(.claude, .working, "Claude: " + pick("claude_working", 0)),
+        .pet(.chatgpt, .working, "ChatGPT: " + pick("chatgpt_working", 1)),
+        .dim(tr("Мем дня: ", "Meme of the day: ") + pick("idle", 0)), .sep,
+        .sub(tr("Де показувати", "Where to show")), .open(tr("Коли показувати", "When to show")),
+        .sub(tr("Звуки", "Sounds")), .sub("Мова · Language"), .item(tr("Сховати з Touch Bar", "Hide from Touch Bar")), .sep,
+        .sub(tr("Підключення", "Connections")), .item(tr("Показати, як це працює", "Show how it works")), .sep,
+        .item(tr("Вийти з AI Duo", "Quit AI Duo")),
+    ]
+    let options = ShowPolicy.allCases.map { $0.title }
+    let font = NSFont.menuFont(ofSize: 13)
+    let rowH: CGFloat = 22, sepH: CGFloat = 11, pad: CGFloat = 6, mainW: CGFloat = 300, margin: CGFloat = 18
+    let mainH = rows.reduce(pad * 2) { h, r in if case .sep = r { return h + sepH } else { return h + rowH } }
+    let subW = (options.map { NSAttributedString(string: $0, attributes: [.font: font]).size().width }.max() ?? 200) + 52
+    let subH = CGFloat(options.count) * rowH + pad * 2
+    let canvas = NSSize(width: margin * 2 + mainW + subW - 8, height: margin * 2 + mainH)
+    let text = NSColor(white: 0.1, alpha: 0.88), dimText = NSColor(white: 0.1, alpha: 0.35)
+    func panel(_ r: NSRect) {
+        NSGraphicsContext.saveGraphicsState()
+        let sh = NSShadow()
+        sh.shadowColor = NSColor(white: 0, alpha: 0.22)
+        sh.shadowBlurRadius = 14
+        sh.shadowOffset = NSSize(width: 0, height: -4)
+        sh.set()
+        NSColor(white: 0.975, alpha: 1).setFill()
+        NSBezierPath(roundedRect: r, xRadius: 10, yRadius: 10).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        NSColor(white: 0, alpha: 0.14).setStroke()
+        let border = NSBezierPath(roundedRect: r.insetBy(dx: 0.25, dy: 0.25), xRadius: 10, yRadius: 10)
+        border.lineWidth = 0.5
+        border.stroke()
+    }
+    func label(_ s: String, _ color: NSColor, x: CGFloat, rowY: CGFloat) {
+        let a = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color])
+        a.draw(at: NSPoint(x: x, y: rowY + (rowH - a.size().height) / 2))
+    }
+    let menuPic = bitmap(canvas) {
+        let main = NSRect(x: margin, y: margin, width: mainW, height: mainH)
+        panel(main)
+        var y = main.maxY - pad
+        var openY: CGFloat = 0
+        for r in rows {
+            if case .sep = r {
+                y -= sepH
+                NSColor(white: 0, alpha: 0.1).setFill()
+                NSRect(x: main.minX + 10, y: y + sepH / 2, width: mainW - 20, height: 0.5).fill()
+                continue
+            }
+            y -= rowH
+            let textX = main.minX + 34
+            switch r {
+            case let .pet(pet, mood, s):
+                let img = PetPainter.image(pet, mood: mood, height: 16)
+                img.draw(in: NSRect(x: main.minX + 10, y: y + 3, width: min(22, img.size.width), height: 16))
+                label(s, text, x: textX, rowY: y)
+            case let .dim(s):
+                label(s, dimText, x: textX, rowY: y)
+            case let .item(s):
+                label(s, text, x: textX, rowY: y)
+            case let .sub(s), let .open(s):
+                var color = text
+                if case .open = r {
+                    NSColor.controlAccentColor.setFill()
+                    NSBezierPath(roundedRect: NSRect(x: main.minX + 5, y: y, width: mainW - 10, height: rowH), xRadius: 5, yRadius: 5).fill()
+                    color = .white
+                    openY = y
+                }
+                label(s, color, x: textX, rowY: y)
+                if let chev = symbol("chevron.right", color, 10) {
+                    chev.draw(in: NSRect(x: main.maxX - 18, y: y + (rowH - chev.size.height) / 2, width: chev.size.width, height: chev.size.height))
+                }
+            case .sep:
+                break
+            }
+        }
+        // The open submenu, next to its row.
+        let sub = NSRect(x: main.maxX - 8, y: openY + rowH + pad - subH, width: subW, height: subH)
+        panel(sub)
+        var sy = sub.maxY - pad
+        for (n, o) in options.enumerated() {
+            sy -= rowH
+            if n == 0, let check = symbol("checkmark", text, 11) {
+                check.draw(in: NSRect(x: sub.minX + 12, y: sy + (rowH - check.size.height) / 2, width: check.size.width, height: check.size.height))
+            }
+            label(o, text, x: sub.minX + 32, rowY: sy)
+        }
+    }
+    try? menuPic.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("menu-\(lang).png"))
+
+    // 3. The Touch Bar as an animation, drawn in real time so the phrases fade in as in the app.
+    let barSize = NSSize(width: 600, height: 30), framePad: CGFloat = 8
+    let frameSize = NSSize(width: barSize.width + framePad * 2, height: barSize.height + framePad * 2)
+    let gifURL = folder.appendingPathComponent("touchbar-\(lang).gif") as CFURL
+    let fps = 10.0
+    let segments: [(Double, (Double) -> (PetStatus, PetStatus))] = [
+        (3.2, { _ in (PetStatus(mood: .idle), PetStatus(mood: .idle)) }),
+        (4.0, { t in
+            let dots = Int(t * 2.5) % 4
+            return (PetStatus(mood: .working, text: pick("claude_working", 0), sub: Words.doing("Read") + " · " + Words.duration(12 + t), dots: dots),
+                    PetStatus(mood: .working, text: pick("chatgpt_working", 1),
+                              sub: tr("Пише відповідь", "Writing the answer") + " · " + Words.duration(8 + t), dots: dots)) }),
+        (3.4, { t in
+            (PetStatus(mood: .permission, text: pick("claude_permission", 0), sub: Words.wants("Bash")),
+             PetStatus(mood: .working, text: pick("chatgpt_working", 1),
+                       sub: tr("Пише відповідь", "Writing the answer") + " · " + Words.duration(12 + t), dots: Int(t * 2.5) % 4)) }),
+        (3.6, { _ in (PetStatus(mood: .done, text: pick("claude_done", 1), sub: tr("за ", "in ") + Words.duration(21)),
+                      PetStatus(mood: .done, text: pick("chatgpt_done", 1), sub: tr("за ", "in ") + Words.duration(125))) }),
+    ]
+    let frameCount = segments.reduce(0) { $0 + Int($1.0 * fps) }
+    guard let gif = CGImageDestinationCreateWithURL(gifURL, "com.compuserve.gif" as CFString, frameCount, nil) else { exit(1) }
+    CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+    let frameProps = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1 / fps]] as CFDictionary
+    let view = PetBarView(frame: NSRect(origin: .zero, size: barSize))
+    for (length, statuses) in segments {
+        let frames = Int(length * fps)
+        for f in 0..<frames {
+            let t = Double(f) / fps
+            let (c, g) = statuses(t)
+            MoodClock.shared.pretend(.claude, c.mood.mascot, elapsed: t + (c.mood == .working ? 4 : 0))
+            MoodClock.shared.pretend(.chatgpt, g.mood.mascot, elapsed: t)
+            view.claude = c
+            view.chatgpt = g
+            let barRep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: barRep)
+            NSColor.black.setFill()
+            view.bounds.fill()
+            NSGraphicsContext.restoreGraphicsState()
+            view.cacheDisplay(in: view.bounds, to: barRep)
+            let frame = bitmap(frameSize) {
+                NSColor.black.setFill()
+                NSRect(origin: .zero, size: frameSize).fill()
+                barRep.draw(in: NSRect(x: framePad, y: framePad, width: barSize.width, height: barSize.height))
+            }
+            if let cg = frame.cgImage { CGImageDestinationAddImage(gif, cg, frameProps) }
+            Thread.sleep(forTimeInterval: 1 / fps)
+        }
+    }
+    CGImageDestinationFinalize(gif)
     exit(0)
 }
 

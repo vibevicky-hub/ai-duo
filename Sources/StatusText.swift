@@ -55,16 +55,16 @@ enum StatusText {
 enum Words {
     static func doing(_ tool: String) -> String {
         switch tool {
-        case "": return "Думає"
-        case "Bash", "BashOutput", "KillShell": return "Запускає команду"
-        case "Edit", "MultiEdit", "Write", "NotebookEdit": return "Редагує файли"
-        case "Read": return "Читає файли"
-        case "Grep", "Glob", "LS": return "Шукає в коді"
-        case "WebFetch", "WebSearch": return "Шукає в інтернеті"
-        case "Task", "Agent": return "Кличе помічника"
-        case "TodoWrite": return "Планує"
-        case "AskUserQuestion": return "Питає тебе"
-        default: return tool.hasPrefix("mcp__") ? "Користується інструментом" : tool
+        case "": return tr("Думає", "Thinking")
+        case "Bash", "BashOutput", "KillShell": return tr("Запускає команду", "Running a command")
+        case "Edit", "MultiEdit", "Write", "NotebookEdit": return tr("Редагує файли", "Editing files")
+        case "Read": return tr("Читає файли", "Reading files")
+        case "Grep", "Glob", "LS": return tr("Шукає в коді", "Searching the code")
+        case "WebFetch", "WebSearch": return tr("Шукає в інтернеті", "Searching the web")
+        case "Task", "Agent": return tr("Кличе помічника", "Calling a helper")
+        case "TodoWrite": return tr("Планує", "Planning")
+        case "AskUserQuestion": return tr("Питає тебе", "Asking you")
+        default: return tool.hasPrefix("mcp__") ? tr("Користується інструментом", "Using a tool") : tool
         }
     }
 
@@ -72,20 +72,20 @@ enum Words {
     static func wants(_ tool: String) -> String {
         switch tool {
         case "": return ""
-        case "Bash", "BashOutput", "KillShell": return "хоче запустити команду"
-        case "Edit", "MultiEdit", "Write", "NotebookEdit": return "хоче змінити файли"
-        case "Read": return "хоче прочитати файли"
-        case "WebFetch", "WebSearch": return "хоче зайти в інтернет"
-        case "Task", "Agent": return "хоче покликати помічника"
-        default: return tool.hasPrefix("mcp__") ? "хоче скористатися інструментом" : "хоче: \(tool)"
+        case "Bash", "BashOutput", "KillShell": return tr("хоче запустити команду", "wants to run a command")
+        case "Edit", "MultiEdit", "Write", "NotebookEdit": return tr("хоче змінити файли", "wants to edit files")
+        case "Read": return tr("хоче прочитати файли", "wants to read files")
+        case "WebFetch", "WebSearch": return tr("хоче зайти в інтернет", "wants to go online")
+        case "Task", "Agent": return tr("хоче покликати помічника", "wants to call a helper")
+        default: return tool.hasPrefix("mcp__") ? tr("хоче скористатися інструментом", "wants to use a tool") : tr("хоче: \(tool)", "wants: \(tool)")
         }
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
         let s = max(0, Int(seconds))
-        if s < 60 { return "\(s)с" }
-        if s < 3600 { return "\(s / 60)хв \(s % 60)с" }
-        return "\(s / 3600)год \(s % 3600 / 60)хв"
+        if s < 60 { return tr("\(s)с", "\(s)s") }
+        if s < 3600 { return tr("\(s / 60)хв \(s % 60)с", "\(s / 60)m \(s % 60)s") }
+        return tr("\(s / 3600)год \(s % 3600 / 60)хв", "\(s / 3600)h \(s % 3600 / 60)m")
     }
 }
 

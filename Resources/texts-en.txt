@@ -1,0 +1,243 @@
+# AI Duo phrases and memes (English). The Ukrainian ones are in texts.txt.
+# One line = one phrase. Lines starting with # are notes, the app doesn't show them.
+# Don't rename the [sections]: they tell the app when to show which phrase.
+# This file is built into the app: changes reach people with the next version.
+
+[idle]
+# When nothing is going on: the meme of the day (one per day, then the next one).
+Do good, don't do bad
+Don't put off till tomorrow what you can skip altogether
+A wolf isn't who's a wolf, but who's a wolf
+Drink water. Water won't drink itself
+If you don't know what to do, act like you do
+Never give up. Unless it's a parking spot
+If the wolf is silent, better not interrupt
+Look at them, nothing but memes in their head
+Who did great? I did
+Fuck, I don't have a meme for this
+Life is soup, and I'm a fork
+Work won't run away. Neither will I
+I see obstacles. I don't see the goal
+Let's go fuck around, I'm begging you
+Everything will be fine. Allegedly
+A wolf doesn't fall. A wolf lies down to rest
+If it doesn't work, don't touch it. If it works, even more so
+Oh well, let it be
+I'm not lazy, I'm optimizing my movements
+Damn it all
+Who am I? I'm a ginger monkey
+Show's cancelled
+Have you tried turning it off and on again?
+Dream big, sleep long
+The scoreboard is being configured
+Is anyone here normal?
+Chapter 9: I'm shoveling shit
+Be yourself. Everyone else is taken
+Meh
+A wolf is never late. A wolf arrives when needed
+Lord, help me
+Oh no, what's gonna happen
+Don't worry. Why are you even worrying?
+Eat first, decide later
+Don't push the horses
+Could go for McDonald's right now instead of all this
+Do whatever you want
+Same difference
+Today is better than yesterday. A bit
+A bug is a feature without documentation
+The soup won't eat itself
+This is too much, but keep going
+I'll take two
+We hear you loud
+Here we go again
+We have what we have
+Look at that, it works
+Don't fear mistakes. Fear Mondays
+Well, well, well
+Buddy, don't be a pain in the ass
+Work is in full swing. I'm nearby
+What can I say… Hang in there!
+Doing nothing is a skill too
+And off we go
+Something's just kind of, I don't know
+Don't kick someone when they're down. They're resting
+Sit still, don't fuss
+Life is short. Smile while you still have teeth
+It is what it is
+How do you like that, Elon Musk?
+Dumplings solve everything
+What a plot twist
+Why worry when you can be held hostage by intrusive thoughts?
+A wolf doesn't procrastinate. A wolf plans
+Work hard and you'll rise
+Everything's clear, but nothing makes sense
+Real ones don't cry, they draw conclusions
+Move along, nothing to see here
+What doesn't kill us gives us content
+Sit down, F
+What a joke
+Your ad could be here
+Forget it
+A thought came. And left
+A wolf goes to the forest, not to meetings
+Oh, so that's how it is
+Sometimes you just need to sit and sit
+Why is money so expensive?
+Why so formal, aren't we family?
+Can't figure this out without a drink
+Manager! We have a cancellation!
+Hold my beer
+Life's too short anyway
+Well, that's beautiful
+Sit. Think. Sit some more
+"As agreed…": the start of every email
+Not my circus, not my monkeys
+The house is on fire? Burn the barn too
+I want to live in the forest with squirrels
+Who never hurries is never late
+On my way, just putting my slippers on
+Alright folks, let's go
+You knew what you signed up for
+A samurai has no motivation, only discipline
+Well, holy moly
+A reminder about the reminder
+Fuck, what, where?
+If life is a challenge, I'll call back later
+We don't look for easy ways. We just don't find them
+Here we are powerless
+When it's complicated, keep it simple
+Don't know whether to laugh or cry
+A wolf has no deadlines. A wolf has a forest
+Oh, time to make some instant noodles
+Here goes nothing
+It's not a bug, it's a feature
+Well, what can I say, if it, of course…
+No fucking idea. Approved anyway
+What was that?
+Here comes the heat!
+Click, and done
+The main thing is to name the file right
+Whatever-it's-called, who cares
+Meme loading…
+Nobody knows what's in your thermos. Use it
+Don't count your chickens before they hatch
+Well, there you go
+It ain't over yet
+It's not that simple
+
+[claude_permission]
+# Claude asks permission to do something.
+Colleagues, quick heads-up
+Need your "yes" here
+Need your autograph
+Waiting for the green light
+Just a quick one: may I?
+Sign here and I'm off
+Can't go on without your stamp
+Click "yes", I'll take it from there
+Boss, give me the nod
+One click and I'm on it
+
+[claude_question]
+# Claude asked a question and waits for your answer.
+Claude waits for your call
+Let's talk it over
+Can't do this one without you
+Pick an option, please
+Point me in a direction
+Stuck between choices
+Need your opinion
+Tell me how you'd like it
+Got one tiny question
+Wait. How do you want it?
+
+[claude_working]
+# Claude is working: playful verbs that change every ~9 seconds.
+# Dots run after the verb, and next to it, smaller, what it's doing and for how long.
+Pondering
+Mulling it over
+Conjuring
+Tinkering
+Crafting
+Figuring it out
+Scheming
+Divining
+Philosophizing
+Meditating
+Fiddling
+Knitting code
+Tightening bolts
+Solving the puzzle
+Tidying up
+Thinking for two
+Generating genius
+Sniffing the code
+
+[claude_done]
+# Claude is done.
+Claude's done. Have a look
+Done, come check it out
+Project delivered
+Done. Praise is welcome
+Tower's built, move in
+Task closed, I'm a star
+Done like it's for me
+Done. Ready to test
+Work handed in, tea earned
+Colleagues, please review
+
+[chatgpt_working]
+# ChatGPT is working: cooking verbs that change every ~9 seconds.
+Cooking
+Stirring
+Chopping
+Salting by eye
+Taste testing
+Waiting for the boil
+Sautéing
+Adding the secret ingredient
+Making dumplings
+Marinating the answer
+Working magic on the sauce
+Mixing potions
+Cooking up something tasty
+Let him cook
+
+[chatgpt_wait]
+# ChatGPT (Codex) can't go on without your permission.
+Chef, can I turn on the stove?
+No "yes", no cooking
+Awaiting orders, chef
+What are we adding, chef?
+Chef, you're up
+Salt or no salt?
+A pinch more pepper?
+The pot awaits your word
+Chef, can't do this without you
+Waiting on your taste
+
+[chatgpt_question]
+# ChatGPT (Codex) asked you a question and waits for the answer.
+Chef, quick question
+Dumplings with what filling?
+Sour cream on top?
+Boil or fry?
+Spicier or milder?
+Big portion or huge?
+Confirming the order
+Lost the recipe, help me out
+The usual?
+Kitchen asks, the table answers
+
+[chatgpt_done]
+# ChatGPT answered, your turn.
+ChatGPT answered. Your turn
+Served! Your turn
+Bon appétit!
+Hot off the stove
+Chef has served
+Dish of the day is ready
+Order up
+Ready, dig in
+Head chef at your service
+Still hot, eat up

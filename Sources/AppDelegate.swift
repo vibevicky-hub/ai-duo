@@ -202,54 +202,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // What the two are up to.
         let c = claude.status, g = chatgpt.status
         for (pet, s, action) in [(Pet.claude, c, #selector(openClaude)), (.chatgpt, g, #selector(openChatGPT))] {
-            let what = s.mood == .off ? "не відкритий" : s.mood > .idle ? s.text : "відпочиває"
+            let what = s.mood == .off ? tr("не відкритий", "not open") : s.mood > .idle ? s.text : tr("відпочиває", "resting")
             let it = item("\(Texts.label(pet)): \(what)", action)
             it.image = PetPainter.image(pet, mood: s.mood, height: 18)
             it.toolTip = s.detail
             menu.addItem(it)
         }
-        let meme = NSMenuItem(title: "Мем дня: " + Jokes.current(), action: nil, keyEquivalent: "")
+        let meme = NSMenuItem(title: tr("Мем дня: ", "Meme of the day: ") + Jokes.current(), action: nil, keyEquivalent: "")
         meme.isEnabled = false
         menu.addItem(meme)
         menu.addItem(.separator())
 
         // Everyday choices.
-        menu.addItem(submenu("Де показувати", DisplayMode.allCases.map { mode in
-            var title = mode == .auto ? "Автоматично (зараз: \(DisplayMode.auto.resolved.title))" : mode.title
-            if !mode.isAvailable { title += " (на цьому Mac немає)" }
+        menu.addItem(submenu(tr("Де показувати", "Where to show"), DisplayMode.allCases.map { mode in
+            var title = mode == .auto ? tr("Автоматично (зараз: \(DisplayMode.auto.resolved.title))", "Automatic (now: \(DisplayMode.auto.resolved.title))") : mode.title
+            if !mode.isAvailable { title += tr(" (на цьому Mac немає)", " (not on this Mac)") }
             return item(title, mode.isAvailable ? #selector(chooseDisplay(_:)) : nil,
                         checked: mode == chosenMode.resolvedChoice, value: mode.rawValue)
         }))
-        menu.addItem(submenu("Коли показувати", ShowPolicy.allCases.map { p in
+        menu.addItem(submenu(tr("Коли показувати", "When to show"), ShowPolicy.allCases.map { p in
             item(p.title, #selector(chooseShowPolicy(_:)), checked: p == ShowPolicy.current, value: p.rawValue)
         }))
-        menu.addItem(submenu("Звуки", [
-            item("Увімкнені", #selector(setSounds(_:)), checked: Sounds.enabled, value: "on"),
-            item("Вимкнені", #selector(setSounds(_:)), checked: !Sounds.enabled, value: "off"),
+        menu.addItem(submenu(tr("Звуки", "Sounds"), [
+            item(tr("Увімкнені", "On"), #selector(setSounds(_:)), checked: Sounds.enabled, value: "on"),
+            item(tr("Вимкнені", "Off"), #selector(setSounds(_:)), checked: !Sounds.enabled, value: "off"),
             .separator(),
         ] + [Pet.claude, .chatgpt].flatMap { pet in
             Sounds.Event.allCases.map { ev in
-                item("Послухати: " + Sounds.title(pet, ev), #selector(previewSound(_:)), value: pet.rawValue + "_" + ev.rawValue)
+                item(tr("Послухати: ", "Play: ") + Sounds.title(pet, ev), #selector(previewSound(_:)), value: pet.rawValue + "_" + ev.rawValue)
             }
         }))
+        menu.addItem(submenu("Мова · Language", Lang.allCases.map { l in
+            item(l.title, #selector(chooseLanguage(_:)), checked: l == Lang.choice, value: l.rawValue)
+        }))
         if activeMode == .touchbar {
-            menu.addItem(item(bar.userHidden ? "Показати на Touch Bar" : "Сховати з Touch Bar", #selector(toggleBar)))
+            menu.addItem(item(bar.userHidden ? tr("Показати на Touch Bar", "Show on Touch Bar") : tr("Сховати з Touch Bar", "Hide from Touch Bar"), #selector(toggleBar)))
         }
         menu.addItem(.separator())
 
         // One-time setup, and your own phrases.
-        menu.addItem(submenu("Підключення", [
-            item(HookInstaller.isInstalled ? "Claude: підключено ✓" : "Підключити Claude…", #selector(toggleHooks)),
-            item(chatgpt.accessibilityAllowed ? "Застосунок ChatGPT: стежу ✓" : "Стежити за звичайними чатами ChatGPT…",
+        menu.addItem(submenu(tr("Підключення", "Connections"), [
+            item(HookInstaller.isInstalled ? tr("Claude: підключено ✓", "Claude: connected ✓") : tr("Підключити Claude…", "Connect Claude…"), #selector(toggleHooks)),
+            item(chatgpt.accessibilityAllowed ? tr("Застосунок ChatGPT: стежу ✓", "ChatGPT app: watching ✓") : tr("Стежити за звичайними чатами ChatGPT…", "Watch regular ChatGPT chats…"),
                  #selector(askAccessibility)),
         ]))
-        menu.addItem(item("Мої фрази й меми…", #selector(openTexts)))
-        menu.addItem(item(demo == nil ? "Показати, як це працює" : "Демо триває…", demo == nil ? #selector(startDemo) : nil))
+        menu.addItem(item(demo == nil ? tr("Показати, як це працює", "Show how it works") : tr("Демо триває…", "Demo running…"), demo == nil ? #selector(startDemo) : nil))
         menu.addItem(.separator())
-        menu.addItem(item("Вийти з AI Duo", #selector(quit)))
+        menu.addItem(item(tr("Вийти з AI Duo", "Quit AI Duo"), #selector(quit)))
     }
 
     @objc private func toggleBar() { bar.toggle() }
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let l = Lang(rawValue: raw) else { return }
+        Lang.choice = l
+    }
     @objc private func setSounds(_ sender: NSMenuItem) { Sounds.enabled = (sender.representedObject as? String) == "on" }
     @objc private func previewSound(_ sender: NSMenuItem) {
         let parts = (sender.representedObject as? String ?? "").split(separator: "_").map(String.init)
@@ -272,14 +278,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleHooks() {
         let installed = HookInstaller.isInstalled
         let alert = NSAlert()
-        alert.messageText = installed ? "Відключити AI Duo від Claude?" : "Підключити AI Duo до Claude?"
+        alert.messageText = installed ? tr("Відключити AI Duo від Claude?", "Disconnect AI Duo from Claude?") : tr("Підключити AI Duo до Claude?", "Connect AI Duo to Claude?")
         alert.informativeText = installed
-            ? "Програма прибере свої записи з ~/.claude/settings.json."
-            : "Програма додасть невеликий скрипт у ~/.claude/settings.json, щоб Claude повідомляв, що він робить. " +
-              "Це працює і в застосунку Claude, і в Терміналі. Копія налаштувань збережеться поруч. " +
-              "Сесії Claude, які вже відкриті, треба перезапустити."
-        alert.addButton(withTitle: installed ? "Відключити" : "Підключити")
-        alert.addButton(withTitle: "Скасувати")
+            ? tr("Програма прибере свої записи з ~/.claude/settings.json.", "AI Duo will remove its entries from ~/.claude/settings.json.")
+            : tr("Програма додасть невеликий скрипт у ~/.claude/settings.json, щоб Claude повідомляв, що він робить. " +
+                 "Це працює і в застосунку Claude, і в Терміналі. Копія налаштувань збережеться поруч. " +
+                 "Сесії Claude, які вже відкриті, треба перезапустити.",
+                 "AI Duo will add a small script to ~/.claude/settings.json so Claude can tell it what it's doing. " +
+                 "It works in the Claude app and in Terminal. A copy of your settings is saved next to it. " +
+                 "Restart any Claude sessions that are already open.")
+        alert.addButton(withTitle: installed ? tr("Відключити", "Disconnect") : tr("Підключити", "Connect"))
+        alert.addButton(withTitle: tr("Скасувати", "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
@@ -301,9 +310,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.open(Paths.characters)
     }
 
-    @objc private func openTexts() {
-        NSWorkspace.shared.open(Paths.texts)
-    }
 
     @objc private func quit() { NSApp.terminate(nil) }
 }

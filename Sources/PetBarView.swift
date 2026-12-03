@@ -73,7 +73,7 @@ final class PetBarView: NSView {
 
         if let d = details {
             let s = d.pet == .claude ? claude : chatgpt
-            drawCentered(title: s.detail.isEmpty ? "Поки нічого цікавого" : s.detail, dots: -1, sub: "", color: .white, in: area)
+            drawCentered(title: s.detail.isEmpty ? tr("Поки нічого цікавого", "Nothing interesting yet") : s.detail, dots: -1, sub: "", color: .white, in: area)
             regions.append((d.pet, area.minX...area.maxX))
             return
         }
