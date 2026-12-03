@@ -29,8 +29,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>TouchPets</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.2.1</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
@@ -38,6 +38,15 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --sign - "$APP"
+# Signing. With the AI Duo signing key on this Mac (made once, kept outside the project), every
+# version carries the same signature, so macOS keeps permissions such as Accessibility across
+# updates. Without it (someone else building, Homebrew) the app gets a plain local signature.
+SIGN_DIR="$HOME/Library/Application Support/AI Duo Signing"
+if [ -f "$SIGN_DIR/signing.keychain-db" ] && [ -f "$SIGN_DIR/keychain-password" ]; then
+  security unlock-keychain -p "$(cat "$SIGN_DIR/keychain-password")" "$SIGN_DIR/signing.keychain-db"
+  codesign --force --keychain "$SIGN_DIR/signing.keychain-db" --sign "AI Duo Signing" "$APP"
+else
+  codesign --force --sign - "$APP"
+fi
 echo "Built: $APP"
 
