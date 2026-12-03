@@ -1,0 +1,470 @@
+{
+  "animations" : [
+    {
+      "frames" : [
+        {
+          "duration_ms" : 2600,
+          "file" : "chatgpt_idle_1.png"
+        },
+        {
+          "duration_ms" : 140,
+          "file" : "chatgpt_idle_2.png"
+        },
+        {
+          "duration_ms" : 1600,
+          "file" : "chatgpt_idle_3.png"
+        },
+        {
+          "duration_ms" : 800,
+          "file" : "chatgpt_idle_4.png"
+        },
+        {
+          "duration_ms" : 900,
+          "file" : "chatgpt_idle_5.png"
+        },
+        {
+          "duration_ms" : 700,
+          "file" : "chatgpt_idle_6.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_7.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_8.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_9.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_10.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_11.png"
+        },
+        {
+          "duration_ms" : 320,
+          "file" : "chatgpt_idle_12.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_13.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_14.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_15.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_16.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_17.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_18.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_19.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_20.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_21.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_22.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_23.png"
+        },
+        {
+          "duration_ms" : 700,
+          "file" : "chatgpt_idle_24.png"
+        },
+        {
+          "duration_ms" : 300,
+          "file" : "chatgpt_idle_25.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_26.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_27.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_28.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_29.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_30.png"
+        },
+        {
+          "duration_ms" : 2200,
+          "file" : "chatgpt_idle_31.png"
+        },
+        {
+          "duration_ms" : 140,
+          "file" : "chatgpt_idle_32.png"
+        },
+        {
+          "duration_ms" : 1200,
+          "file" : "chatgpt_idle_33.png"
+        },
+        {
+          "duration_ms" : 700,
+          "file" : "chatgpt_idle_34.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_35.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_36.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_37.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_38.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_39.png"
+        },
+        {
+          "duration_ms" : 320,
+          "file" : "chatgpt_idle_40.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_41.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_42.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_43.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_44.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_45.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_46.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_47.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_48.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_49.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_50.png"
+        },
+        {
+          "duration_ms" : 70,
+          "file" : "chatgpt_idle_51.png"
+        },
+        {
+          "duration_ms" : 700,
+          "file" : "chatgpt_idle_52.png"
+        },
+        {
+          "duration_ms" : 300,
+          "file" : "chatgpt_idle_53.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_54.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_55.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_56.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_57.png"
+        },
+        {
+          "duration_ms" : 115,
+          "file" : "chatgpt_idle_58.png"
+        },
+        {
+          "duration_ms" : 500,
+          "file" : "chatgpt_idle_59.png"
+        },
+        {
+          "duration_ms" : 900,
+          "file" : "chatgpt_idle_60.png"
+        }
+      ],
+      "state" : "idle"
+    },
+    {
+      "frames" : [
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_1.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_2.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_3.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_4.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_5.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_6.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_7.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_8.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_9.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_10.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_11.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_12.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_13.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_14.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_15.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_16.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_17.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_18.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_19.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_20.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_21.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_22.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_23.png"
+        },
+        {
+          "duration_ms" : 125,
+          "file" : "chatgpt_work_24.png"
+        }
+      ],
+      "state" : "work"
+    },
+    {
+      "frames" : [
+        {
+          "duration_ms" : 300,
+          "file" : "chatgpt_wait_1.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_2.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_3.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_4.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_5.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_6.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_7.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_8.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_9.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_10.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_11.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_12.png"
+        },
+        {
+          "duration_ms" : 75,
+          "file" : "chatgpt_wait_13.png"
+        },
+        {
+          "duration_ms" : 260,
+          "file" : "chatgpt_wait_14.png"
+        },
+        {
+          "duration_ms" : 2000,
+          "file" : "chatgpt_wait_15.png"
+        }
+      ],
+      "state" : "wait"
+    },
+    {
+      "frames" : [
+        {
+          "duration_ms" : 450,
+          "file" : "chatgpt_done_1.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_2.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_3.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_4.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_5.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_6.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_7.png"
+        },
+        {
+          "duration_ms" : 55,
+          "file" : "chatgpt_done_8.png"
+        },
+        {
+          "duration_ms" : 420,
+          "file" : "chatgpt_done_9.png"
+        },
+        {
+          "duration_ms" : 420,
+          "file" : "chatgpt_done_10.png"
+        },
+        {
+          "duration_ms" : 420,
+          "file" : "chatgpt_done_11.png"
+        },
+        {
+          "duration_ms" : 900,
+          "file" : "chatgpt_done_12.png"
+        }
+      ],
+      "state" : "done"
+    }
+  ],
+  "character" : "ChatGPT pet (blue chef, let him cook)",
+  "note" : "Drawn by tools\/make-chef.swift."
+}

@@ -1,0 +1,141 @@
+import Cocoa
+
+enum Pet: String {
+    case claude, chatgpt
+}
+
+/// What a pet is doing. Higher rank wins when several sessions are combined.
+enum Mood: Int, Comparable {
+    case off = 0, idle, done, working, question, permission
+
+    static func < (a: Mood, b: Mood) -> Bool { a.rawValue < b.rawValue }
+
+    /// Which sprite animation to play.
+    var spriteState: String {
+        switch self {
+        case .off, .idle: return "idle"
+        case .working: return "work"
+        case .question, .permission: return "wait"
+        case .done: return "done"
+        }
+    }
+
+    var needsYou: Bool { self == .question || self == .permission || self == .done }
+}
+
+struct PetStatus: Equatable {
+    var mood: Mood = .off
+    var text: String = ""      // main phrase (title)
+    var sub: String = ""       // quieter second part: what it's doing, how long
+    var dots: Int = -1         // 0...3 running dots after the title while working, -1 = none
+    var detail: String = ""    // shown when the pet is held
+    var count: Int = 0         // sessions in this mood
+}
+
+/// Where the pets live. Auto picks Touch Bar, then notch, then the menu bar.
+enum DisplayMode: String, CaseIterable {
+    case auto, touchbar, notch, menubar
+
+    var title: String {
+        switch self {
+        case .auto: return "Автоматично"
+        case .touchbar: return "Touch Bar"
+        case .notch: return "Навколо чубчика"
+        case .menubar: return "У рядку меню"
+        }
+    }
+
+    /// Whether this Mac has it: a Touch Bar, a real notch (the menu bar is everywhere).
+    var isAvailable: Bool {
+        switch self {
+        case .touchbar: return Self.hasTouchBar
+        case .notch: return NotchGeometry.mainScreenHasNotch
+        default: return true
+        }
+    }
+
+    /// The menu tick: the choice itself, or "automatic" when the choice isn't on this Mac.
+    var resolvedChoice: DisplayMode { isAvailable ? self : .auto }
+
+    /// What to actually use. A choice this Mac doesn't have (say, the notch on a Mac without one,
+    /// where a drawn island would sit on top of other apps' menus) falls back to automatic.
+    var resolved: DisplayMode {
+        if self != .auto && isAvailable { return self }
+        if Self.hasTouchBar { return .touchbar }
+        if NotchGeometry.mainScreenHasNotch { return .notch }
+        return .menubar
+    }
+
+    static let hasTouchBar: Bool = {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        p.arguments = ["-x", "TouchBarServer"]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }()
+}
+
+enum Paths {
+    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let support = home.appendingPathComponent("Library/Application Support/TouchPets")
+    static let characters = support.appendingPathComponent("characters")
+    static let texts = support.appendingPathComponent("texts.txt")
+    static let claudeDir = home.appendingPathComponent(".claude/touchpets")
+    static let events = claudeDir.appendingPathComponent("events")
+    static let hookScript = claudeDir.appendingPathComponent("hook.sh")
+    static let claudeSettings = home.appendingPathComponent(".claude/settings.json")
+
+    static func resource(_ name: String) -> URL? {
+        Bundle.main.resourceURL?.appendingPathComponent(name)
+    }
+
+    static func prepare() {
+        let fm = FileManager.default
+        // Only you can read these (the Claude events can contain what you asked Claude).
+        for dir in [support, characters, claudeDir, events] {
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        }
+        // Editable copy of the phrases, made once.
+        if !fm.fileExists(atPath: texts.path), let src = resource("texts.txt") {
+            try? fm.copyItem(at: src, to: texts)
+        }
+        // Keep the installed Claude hook script in step with this version of the app.
+        if HookInstaller.isInstalled, let src = resource("hook.sh") {
+            try? fm.removeItem(at: hookScript)
+            try? fm.copyItem(at: src, to: hookScript)
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: hookScript.path)
+        }
+    }
+}
+
+enum Apps {
+    static func name(for bundleId: String) -> String {
+        switch bundleId {
+        case "com.anthropic.claudefordesktop": return "застосунок Claude"
+        case "com.apple.Terminal": return "Термінал"
+        case "com.googlecode.iterm2": return "iTerm"
+        case "com.microsoft.VSCode": return "VS Code"
+        case "com.todesktop.230313mzl4w4u92": return "Cursor"
+        case "dev.warp.Warp-Stable": return "Warp"
+        case "com.mitchellh.ghostty": return "Ghostty"
+        case "com.google.Chrome": return "Chrome"
+        case "com.openai.chat", "com.openai.codex": return "застосунок ChatGPT"
+        default: return bundleId.isEmpty ? "невідомо де" : bundleId
+        }
+    }
+
+    @discardableResult
+    static func activate(_ bundleId: String) -> Bool {
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first {
+            running.unhide()
+            return running.activate(options: [.activateAllWindows])
+        }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return false }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
+}
