@@ -243,7 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // One-time setup, and your own phrases.
         menu.addItem(submenu(tr("Підключення", "Connections"), [
             item(HookInstaller.isInstalled ? tr("Claude: підключено ✓", "Claude: connected ✓") : tr("Підключити Claude…", "Connect Claude…"), #selector(toggleHooks)),
-            item(chatgpt.accessibilityAllowed ? tr("Застосунок ChatGPT: стежу ✓", "ChatGPT app: watching ✓") : tr("Стежити за звичайними чатами ChatGPT…", "Watch regular ChatGPT chats…"),
+            item(chatgpt.accessibilityAllowed ? tr("Звичайні чати Claude і ChatGPT: стежу ✓", "Regular Claude and ChatGPT chats: watching ✓") : tr("Стежити за звичайними чатами Claude і ChatGPT…", "Watch regular Claude and ChatGPT chats…"),
                  #selector(askAccessibility)),
         ]))
         menu.addItem(item(demo == nil ? tr("Показати, як це працює", "Show how it works") : tr("Демо триває…", "Demo running…"), demo == nil ? #selector(startDemo) : nil))
@@ -300,7 +300,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func askAccessibility() {
         chatgpt.requestAccessibility()
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        // Straight to Privacy & Security → Accessibility (the link changed in macOS 13).
+        let link = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 13, minorVersion: 0, patchVersion: 0))
+            ? "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
+            : "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        if let url = URL(string: link) { NSWorkspace.shared.open(url) }
     }
 
     @objc private func toggleMemeOfTheDay() { PetBarView.memeOfTheDay.toggle() }

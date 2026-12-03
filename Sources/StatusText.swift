@@ -64,6 +64,7 @@ enum Words {
         case "Task", "Agent": return tr("Кличе помічника", "Calling a helper")
         case "TodoWrite": return tr("Планує", "Planning")
         case "AskUserQuestion": return tr("Питає тебе", "Asking you")
+        case "ChatReply": return tr("Пише відповідь", "Writing the answer")
         default: return tool.hasPrefix("mcp__") ? tr("Користується інструментом", "Using a tool") : tool
         }
     }

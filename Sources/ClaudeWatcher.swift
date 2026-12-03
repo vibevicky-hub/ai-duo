@@ -1,4 +1,5 @@
 import Cocoa
+import ApplicationServices
 
 /// Follows Claude Code sessions (Claude app and terminals) through the hook script,
 /// which drops one JSON file per hook event into ~/.claude/touchpets/events.
@@ -22,6 +23,12 @@ final class ClaudeWatcher {
     private var timer: Timer?
     private var doingLabel = SteadyLabel()
 
+    static let appId = "com.anthropic.claudefordesktop"
+    private static let chatId = "app-chat"
+    private let axQueue = DispatchQueue(label: "touchpets.ax.claude")
+    private var chatScanning = false
+    private var lastChatScan = Date.distantPast
+
     func start() {
         poll()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
@@ -44,6 +51,73 @@ final class ClaudeWatcher {
             apply(payload, host: hostBundle(obj), at: date)
         }
         expire()
+        pollChat()
+    }
+
+    // MARK: - Ordinary chats in the Claude app
+
+    /// Claude Code (the Code tab, terminals) reports through hooks, but ordinary chats in the Claude
+    /// app don't. For them we look for the Stop button in the app's window (needs Accessibility).
+    private func pollChat() {
+        guard Date().timeIntervalSince(lastChatScan) >= 1.5 else { return }
+        lastChatScan = Date()
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.appId).first else {
+            sessions[Self.chatId] = nil
+            return
+        }
+        guard AXIsProcessTrusted(), !chatScanning else { return }
+        chatScanning = true
+        let pid = app.processIdentifier
+        axQueue.async { [weak self] in
+            let scan = StopButton.scan(pid: pid)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.chatScanning = false
+                self.updateChat(writing: scan.writing)
+                self.writeDiagnostics("Claude app: running\nAccessibility: allowed\nElements seen: \(scan.visited)\n" +
+                    "Writing: \(scan.writing)\nButtons:\n" + scan.labels.joined(separator: "\n"))
+            }
+        }
+    }
+
+    private func updateChat(writing: Bool) {
+        let now = Date()
+        // The Code tab shows a Stop button too while Claude Code works. That session already reports
+        // through hooks, so the window doesn't count it a second time.
+        let codeBusy = sessions.values.contains {
+            $0.id != Self.chatId && $0.host == Self.appId && now.timeIntervalSince($0.updated) < 120
+                && ($0.mood == .working || $0.mood == .permission || $0.mood == .question)
+        }
+        var s = sessions[Self.chatId] ?? Session(id: Self.chatId)
+        s.host = Self.appId
+        s.updated = now
+        if writing && !codeBusy {
+            if s.mood != .working {
+                s.mood = .working; s.since = now; s.workStart = now
+                s.tool = "ChatReply"; s.toolEndedAt = nil
+                s.text = phrase(for: .working)
+            }
+        } else if s.mood == .working {
+            if codeBusy {
+                s.mood = .idle                                 // it was the Code tab after all
+            } else {
+                s.finishedIn = s.workStart.map { now.timeIntervalSince($0) }
+                s.mood = .done; s.since = now
+                s.text = phrase(for: .done)
+            }
+            s.workStart = nil
+        }
+        // Only a chat that is writing or has just answered shows up; a quiet one isn't a session.
+        sessions[Self.chatId] = s.mood == .idle ? nil : s
+    }
+
+    /// What the chat watcher sees, for troubleshooting: ~/Library/Application Support/TouchPets/claude-debug.txt
+    private var lastDiagnostics = Date.distantPast
+    private func writeDiagnostics(_ text: String) {
+        guard Date().timeIntervalSince(lastDiagnostics) > 3 else { return }
+        lastDiagnostics = Date()
+        try? (text + "\nUpdated: \(Date())\n").write(
+            to: Paths.support.appendingPathComponent("claude-debug.txt"), atomically: true, encoding: .utf8)
     }
 
     private func hostBundle(_ obj: [String: Any]) -> String {
