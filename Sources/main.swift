@@ -19,7 +19,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--codex-hook") {
     do {
         if what == "on" { try CodexHookInstaller.install() } else if what == "off" { try CodexHookInstaller.uninstall() }
         let state = !CodexHookInstaller.isInstalled ? "not connected"
-            : CodexHookInstaller.isApproved ? "connected and approved in Codex" : "connected, not approved in Codex yet"
+            : !CodexHookInstaller.isApproved ? "connected, not approved in Codex yet"
+            : CodexHookInstaller.isSwitchedOff ? "connected and approved, but switched off in Codex" : "connected and approved in Codex"
         print("AI Duo and Codex: \(state) (\(Paths.codexHooks.path))")
         exit(0)
     } catch {

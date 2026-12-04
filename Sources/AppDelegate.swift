@@ -301,8 +301,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(submenu(tr("Підключення", "Connections"), [
             item(HookInstaller.isInstalled ? tr("Claude: підключено ✓", "Claude: connected ✓") : tr("Підключити Claude…", "Connect Claude…"), #selector(toggleHooks)),
             item(!CodexHookInstaller.isInstalled ? tr("Підключити Codex…", "Connect Codex…")
-                 : CodexHookInstaller.isApproved ? tr("Codex: підключено ✓", "Codex: connected ✓")
-                 : tr("Codex: лишилося дозволити в ChatGPT…", "Codex: approve it in ChatGPT…"), #selector(toggleCodexHook)),
+                 : !CodexHookInstaller.isApproved ? tr("Codex: лишилося дозволити в ChatGPT…", "Codex: approve it in ChatGPT…")
+                 : CodexHookInstaller.isSwitchedOff ? tr("Codex: вимкнено в ChatGPT…", "Codex: switched off in ChatGPT…")
+                 : tr("Codex: підключено ✓", "Codex: connected ✓"), #selector(toggleCodexHook)),
             item(chatgpt.accessibilityAllowed ? tr("Звичайні чати Claude і ChatGPT: стежу ✓", "Regular Claude and ChatGPT chats: watching ✓") : tr("Стежити за звичайними чатами Claude і ChatGPT…", "Watch regular Claude and ChatGPT chats…"),
                  #selector(askAccessibility)),
         ]))
@@ -364,22 +365,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var codexApprovalHelp: String {
         tr("Codex запускає новий скрипт лише після твого підтвердження. У застосунку ChatGPT відкрий меню «ChatGPT» → «Налаштування…» → " +
            "розділ «Програмування» → «Хуки», натисни рядок «Конфігурація користувача» і кнопку «Довіряти» біля хука " +
-           "(якщо його розгорнути, у полі «Команда» буде codex-hook.sh).\n\n" +
-           "Якщо там написано «Хуків не знайдено»: ChatGPT показує хуки, лише коли в ньому відкрито хоч одну папку. " +
-           "Вибери «Файл» → «Відкрити папку…», вкажи будь-яку папку (можна нову порожню; ChatGPT може спитати, чи довіряти їй) " +
-           "і зайди на сторінку «Хуки» ще раз.\n\n" +
-           "Codex у Терміналі сам питає про це під час запуску (або команда /hooks).",
+           "(якщо його розгорнути, у полі «Команда» буде codex-hook.sh).\n\n",
            "Codex runs a new script only after you approve it. In the ChatGPT app open ChatGPT → Settings… → Coding → Hooks, " +
-           "click the \"User config\" row and then Trust next to the hook (expand it to see codex-hook.sh as its command).\n\n" +
+           "click the \"User config\" row and then Trust next to the hook (expand it to see codex-hook.sh as its command).\n\n")
+        + codexNoHooksHelp + "\n\n"
+        + tr("Codex у Терміналі сам питає про це під час запуску (або команда /hooks).",
+             "Codex in Terminal asks about it by itself when it starts (or use /hooks).")
+    }
+
+    /// The hook is approved but its switch on ChatGPT's Hooks page is off: Codex skips it.
+    private var codexSwitchedOffHelp: String {
+        tr("Скрипт AI Duo дозволено, але в ChatGPT він вимкнений, тож Codex його не запускає. " +
+           "Тому кухар показує «працює», коли Codex насправді чекає твого дозволу.\n\n" +
+           "Щоб увімкнути: у застосунку ChatGPT відкрий меню «ChatGPT» → «Налаштування…» → розділ «Програмування» → «Хуки», " +
+           "натисни рядок «Конфігурація користувача» й увімкни перемикач праворуч від хука " +
+           "(якщо його розгорнути, у полі «Команда» буде codex-hook.sh).\n\n" +
+           "Кухар показує «?», лише коли ChatGPT питає саме тебе: у режимі «Запитувати схвалення» (кнопка під полем для повідомлення). " +
+           "У режимі «Схвалювати за мене» дії перевіряє автоматичний перевіряльник ChatGPT, і тебе не питають.\n\n",
+           "The AI Duo script is approved, but it is switched off in ChatGPT, so Codex doesn't run it. " +
+           "That's why the chef shows \"working\" while Codex is in fact waiting for your permission.\n\n" +
+           "To switch it on: in the ChatGPT app open ChatGPT → Settings… → Coding → Hooks, " +
+           "click the \"User config\" row and turn on the switch to the right of the hook " +
+           "(expand it to see codex-hook.sh as its command).\n\n" +
+           "The chef shows \"?\" only when ChatGPT asks you: in the \"Ask for approval\" mode (the button under the message box). " +
+           "In \"Approve for me\" ChatGPT's automatic reviewer checks the actions and you aren't asked.\n\n")
+        + codexNoHooksHelp
+    }
+
+    private var codexNoHooksHelp: String {
+        tr("Якщо там написано «Хуків не знайдено»: ChatGPT показує хуки, лише коли в ньому відкрито хоч одну папку. " +
+           "Вибери «Файл» → «Відкрити папку…», вкажи будь-яку папку (можна нову порожню; ChatGPT може спитати, чи довіряти їй) " +
+           "і зайди на сторінку «Хуки» ще раз.",
            "If it says \"No hooks found\": ChatGPT lists hooks only when at least one folder is open in it. " +
            "Choose File → Open Folder…, pick any folder (a new empty one is fine; ChatGPT may ask whether to trust it) " +
-           "and open the Hooks page again.\n\n" +
-           "Codex in Terminal asks about it by itself when it starts (or use /hooks).")
+           "and open the Hooks page again.")
     }
 
     @objc private func toggleCodexHook() {
         let installed = CodexHookInstaller.isInstalled
         let approved = installed && CodexHookInstaller.isApproved
+        let off = approved && CodexHookInstaller.isSwitchedOff
         let alert = NSAlert()
         if !installed {
             alert.messageText = tr("Підключити AI Duo до Codex?", "Connect AI Duo to Codex?")
@@ -397,6 +422,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.informativeText = codexApprovalHelp
             alert.addButton(withTitle: tr("Зрозуміло", "Got it"))
             alert.addButton(withTitle: tr("Відключити", "Disconnect"))
+        } else if off {
+            alert.messageText = tr("Скрипт AI Duo вимкнено в ChatGPT", "The AI Duo script is switched off in ChatGPT")
+            alert.informativeText = codexSwitchedOffHelp
+            alert.addButton(withTitle: tr("Зрозуміло", "Got it"))
+            alert.addButton(withTitle: tr("Відключити", "Disconnect"))
         } else {
             alert.messageText = tr("Відключити AI Duo від Codex?", "Disconnect AI Duo from Codex?")
             alert.informativeText = tr("Програма прибере свій запис із ~/.codex/hooks.json.", "AI Duo will remove its entry from ~/.codex/hooks.json.")
@@ -408,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             if !installed {
                 if first { try CodexHookInstaller.install() }
-            } else if approved ? first : !first {
+            } else if approved && !off ? first : !first {
                 try CodexHookInstaller.uninstall()
             }
         } catch {

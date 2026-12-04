@@ -39,9 +39,16 @@ enum CodexHookInstaller {
 
     /// Whether you have approved the hook in Codex (it runs only then). Codex notes an approval in
     /// its config.toml under the hook's place in hooks.json; this only reads that note.
-    static var isApproved: Bool {
+    static var isApproved: Bool { noted.approved }
+
+    /// Whether the hook has been switched off in Codex since (the ChatGPT app has a switch next to
+    /// each hook on its Hooks page). Codex doesn't run a hook that is off, approved or not, so the
+    /// chef can't show that Codex is waiting. AI Duo only reads this; the switch is yours.
+    static var isSwitchedOff: Bool { noted.off }
+
+    private static var noted: (approved: Bool, off: Bool) {
         guard let at = read().flatMap(place),
-              let config = try? String(contentsOf: Paths.codexConfig, encoding: .utf8) else { return false }
+              let config = try? String(contentsOf: Paths.codexConfig, encoding: .utf8) else { return (false, false) }
         let tail = ":permission_request:\(at.group):\(at.entry)\"]"
         // Codex names the file by its real path (links followed).
         var files = Set([Paths.codexHooks.path, Paths.codexHooks.resolvingSymlinksInPath().path])
@@ -49,16 +56,18 @@ enum CodexHookInstaller {
             files.insert(String(cString: real))
             free(real)
         }
-        var inside = false
+        var inside = false, approved = false, off = false
         for raw in config.components(separatedBy: "\n") {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("[") {
                 inside = files.contains { line == "[hooks.state.\"" + $0 + tail }
-            } else if inside, line.hasPrefix("trusted_hash"), line.contains("sha256:") {
-                return true
+            } else if inside {
+                if line.hasPrefix("trusted_hash"), line.contains("sha256:") { approved = true }
+                let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+                if parts.count == 2, parts[0] == "enabled" { off = parts[1].hasPrefix("false") }
             }
         }
-        return false
+        return (approved, off)
     }
 
     static func install() throws {

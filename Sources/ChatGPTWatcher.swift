@@ -29,6 +29,7 @@ final class ChatGPTWatcher {
         var asked = false                 // it asked you something and carries on meanwhile; no answer from you yet
         var failed = false                // the turn ended with an error (a limit, the network), not with an answer
         var dropped = false               // given up on as dead; if it writes again after all, it comes back
+        var autoReview = false            // its permission questions go to the app's automatic reviewer, not to you
 
         var isBusy: Bool { !failed && (mood == .working || mood == .question || mood == .permission) }
         /// Something you are being told about (an answer, an error) that goes away once you've seen it.
@@ -182,6 +183,7 @@ final class ChatGPTWatcher {
         let locks = locksStayHeld ? "yes" : "not known yet"
         let hook = !CodexHookInstaller.isInstalled ? "not connected (AI Duo menu, Connections)"
             : !CodexHookInstaller.isApproved ? "connected, but not approved in Codex yet (it doesn't run until then)"
+            : CodexHookInstaller.isSwitchedOff ? "connected and approved, but switched off in Codex (it doesn't run until it is switched on again)"
             : "connected and approved; last signal: " + (lastCodexEvent.map { Timeline.clock($0) } ?? "none since AI Duo started")
         try? (text + "\nCodex logs followed: \(codex.count)\n" + logs
               + "\nCan tell a live conversation from a dead one: \(locks)"
@@ -476,6 +478,13 @@ final class ChatGPTWatcher {
             if s.dropped {                                             // given up on as dead, but it is asking
                 s.dropped = false; s.turnOpen = true; s.answered = false; s.failed = false; s.mood = .working
             }
+            // In ChatGPT's "Approve for me" mode Codex runs the script too, but the question goes to
+            // the app's automatic reviewer, which answers by itself in a few seconds: you aren't asked.
+            if s.autoReview {
+                codex[key] = s
+                Timeline.note("codex log \(key.dropLast(6).suffix(12)): permission signal ignored (the app's automatic reviewer answers it, not you)")
+                continue
+            }
             // A question it has put to you meanwhile stays up; asking twice changes nothing.
             guard s.mood == .working else { codex[key] = s; continue }
             s.mood = .permission; s.since = written; s.seen = now; s.noticed = now; s.lockFreeSince = nil
@@ -498,6 +507,15 @@ final class ChatGPTWatcher {
         guard let r = head.range(of: "\"\(key)\":\"", range: (start ?? head.startIndex)..<head.endIndex),
               let end = head[r.upperBound...].firstIndex(of: "\"") else { return nil }
         return String(head[r.upperBound..<end])
+    }
+
+    /// Who answers this conversation's permission questions, from a "turn_context" line: true when
+    /// it is the app's automatic reviewer (ChatGPT's "Approve for me"), false when it is you, nil
+    /// when the line doesn't say (older Codex versions: then it is you).
+    private static func autoReviewer(_ line: Data.SubSequence) -> Bool? {
+        let head = String(decoding: line.prefix(4000), as: UTF8.self)
+        guard let who = field("approvals_reviewer", in: head) else { return nil }
+        return who != "user"
     }
 
     /// A line's kind and its payload's kind, read from the start of the line. Lines can be several
@@ -536,9 +554,10 @@ final class ChatGPTWatcher {
 
     /// The last "started / finished / stopped" mark in a log, searching back from the end in chunks
     /// (a long chat's log can be 100 MB, and the start of the current turn may be far back).
-    private func lastLifecycle(_ h: FileHandle, size: UInt64) -> (type: String, at: Date)? {
+    private func lastLifecycle(_ h: FileHandle, size: UInt64) -> (type: String, at: Date, autoReview: Bool?)? {
         let chunk: UInt64 = 1_000_000
         var end = size, carry = Data()
+        var reviewer: Bool?
         while end > 0 && size - end < 200_000_000 {
             let from = end > chunk ? end - chunk : 0
             try? h.seek(toOffset: from)
@@ -550,8 +569,9 @@ final class ChatGPTWatcher {
             for line in data[firstNL...].split(separator: 0x0A).reversed() {
                 let head = String(decoding: line.prefix(600), as: UTF8.self)
                 let k = Self.kinds(head)
+                if k.kind == "turn_context", reviewer == nil { reviewer = Self.autoReviewer(line) }
                 guard k.kind == "event_msg", let type = Self.lifecycle[k.payload] else { continue }
-                return (type, time(head) ?? .distantPast)
+                return (type, time(head) ?? .distantPast, reviewer)
             }
             end = from
         }
@@ -584,6 +604,7 @@ final class ChatGPTWatcher {
             s.desktop = first.desktop
             s.thread = String(key.dropLast(6).suffix(36))
             if let last = lastLifecycle(h, size: size) {
+                s.autoReview = last.autoReview ?? false
                 if last.type == "started" {
                     s.turnStart = last.at
                     // Still running? Not if the log has been silent for half an hour, nor if the
@@ -634,6 +655,8 @@ final class ChatGPTWatcher {
             let k = Self.kinds(head)
             let when = time(head) ?? now
             switch k.kind {
+            case "turn_context":
+                s.autoReview = Self.autoReviewer(line) ?? false
             case "event_msg":
                 if let life = Self.lifecycle[k.payload] {
                     switch life {
