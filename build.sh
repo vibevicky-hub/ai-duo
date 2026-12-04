@@ -7,7 +7,10 @@ APP="build/AI Duo.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
+# Built for macOS 11 and later on this Mac's own processor. Without the target the app would only
+# open on the macOS version it was built on (or newer).
 swiftc -O -swift-version 5 \
+  -target "$(uname -m)-apple-macos11" \
   -import-objc-header Sources/Bridge.h \
   Sources/*.swift \
   -framework Cocoa -framework Network \
@@ -29,8 +32,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>TouchPets</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.3</string>
-  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>0.2.4</string>
+  <key>CFBundleVersion</key><string>6</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

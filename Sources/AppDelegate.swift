@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Paths.prepare()
+        LoginItem.refresh()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = Brand.menuBar()
@@ -251,6 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(submenu("Мова · Language", Lang.allCases.map { l in
             item(l.title, #selector(chooseLanguage(_:)), checked: l == Lang.choice, value: l.rawValue)
         }))
+        menu.addItem(item(tr("Запускати разом із Mac", "Open at login"), #selector(toggleLoginItem), checked: LoginItem.isOn))
         if activeMode == .touchbar {
             menu.addItem(item(bar.userHidden ? tr("Показати на Touch Bar", "Show on Touch Bar") : tr("Сховати з Touch Bar", "Hide from Touch Bar"), #selector(toggleBar)))
         }
@@ -321,6 +323,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ? "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
             : "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         if let url = URL(string: link) { NSWorkspace.shared.open(url) }
+    }
+
+    @objc private func toggleLoginItem() {
+        do {
+            let on = !LoginItem.isOn
+            try LoginItem.set(on)
+            Timeline.note("open at login: \(on ? "on" : "off")")
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = tr("Не вдалося змінити автозапуск", "Couldn't change the login setting")
+            alert.informativeText = error is LoginItem.Problem ? error.localizedDescription
+                : tr("macOS не дозволила. Перевір «Системні параметри» → «Загальні» → «Елементи входу»: можливо, AI Duo там вимкнено.",
+                     "macOS didn't allow it. Check System Settings → General → Login Items: AI Duo may be switched off there.")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
     }
 
     @objc private func toggleMemeOfTheDay() { PetBarView.memeOfTheDay.toggle() }

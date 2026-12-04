@@ -13,6 +13,19 @@ if CommandLine.arguments.contains("--install-hooks") || CommandLine.arguments.co
     }
 }
 
+// Command-line helper for scripts and tests: --login-item on | off | status
+if let i = CommandLine.arguments.firstIndex(of: "--login-item") {
+    let what = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : "status"
+    do {
+        if what == "on" { try LoginItem.set(true) } else if what == "off" { try LoginItem.set(false) }
+        print("AI Duo opens at login: \(LoginItem.isOn ? "yes" : "no")")
+        exit(0)
+    } catch {
+        print("Error: \(error.localizedDescription)")
+        exit(1)
+    }
+}
+
 // Developer helper: draws the Touch Bar strip in the main states into floating.png, with real
 // phrases in the app's language (add "-language en" or "-language uk" to pick one).
 if let i = CommandLine.arguments.firstIndex(of: "--render-floating"), i + 1 < CommandLine.arguments.count {
