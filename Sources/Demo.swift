@@ -8,7 +8,7 @@ final class Demo {
     /// Only the places this Mac has (no drawn notch on a Mac without one).
     static var steps: [Step] { allSteps.filter { $0.mode.isAvailable } }
     static var allSteps: [Step] { [
-        Step(mode: .notch, modeName: tr("Навколо чубчика", "Around the notch"), hint: tr("Наведи мишку на чорний виступ угорі, щоб побачити текст", "Hover over the black island at the top to see the text")),
+        Step(mode: .notch, modeName: tr("Під чубчиком", "Under the notch"), hint: tr("Наведи мишку на чорний виступ угорі, щоб побачити текст", "Hover over the black island at the top to see the text")),
         Step(mode: .menubar, modeName: tr("У рядку меню", "In the menu bar"), hint: tr("Дивись угору праворуч, біля годинника", "Look at the top right, next to the clock")),
         Step(mode: .touchbar, modeName: "Touch Bar", hint: tr("Дивись на Touch Bar над клавіатурою", "Look at the Touch Bar above the keyboard")),
     ] }

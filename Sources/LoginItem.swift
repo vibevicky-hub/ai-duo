@@ -30,11 +30,15 @@ enum LoginItem {
         return FileManager.default.fileExists(atPath: agent.path)
     }
 
-    static func set(_ on: Bool) throws {
-        // A copy opened from the disk image (or one macOS runs from a hidden temporary place before
-        // it is moved to Applications) would be gone by the next login.
+    /// False for a copy opened from the disk image (or one macOS runs from a hidden temporary place
+    /// before it is moved to Applications): it would be gone by the next login.
+    static var isInstalled: Bool {
         let path = Bundle.main.bundlePath
-        if on, path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/") { throw Problem.notInstalled }
+        return !path.hasPrefix("/Volumes/") && !path.contains("/AppTranslocation/")
+    }
+
+    static func set(_ on: Bool) throws {
+        if on, !isInstalled { throw Problem.notInstalled }
         if #available(macOS 13.0, *) {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } else if on {

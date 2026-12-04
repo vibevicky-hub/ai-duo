@@ -16,7 +16,7 @@ swiftc -O -swift-version 5 \
   -framework Cocoa -framework Network \
   -o "$APP/Contents/MacOS/TouchPets"
 
-cp Resources/texts.txt Resources/texts-en.txt Resources/hook.sh "$APP/Contents/Resources/"
+cp Resources/texts.txt Resources/texts-en.txt Resources/hook.sh Resources/codex-hook.sh "$APP/Contents/Resources/"
 cp -R Resources/characters Resources/brand Resources/sounds "$APP/Contents/Resources/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"   # the licence travels with the app
@@ -32,8 +32,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>TouchPets</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.4</string>
-  <key>CFBundleVersion</key><string>6</string>
+  <key>CFBundleShortVersionString</key><string>0.2.5</string>
+  <key>CFBundleVersion</key><string>7</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

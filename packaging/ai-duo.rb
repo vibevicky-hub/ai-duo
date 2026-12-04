@@ -7,8 +7,8 @@
 class AiDuo < Formula
   desc "Two pixel pets show what Claude and ChatGPT are doing on your Mac"
   homepage "https://github.com/vibevicky-hub/ai-duo"
-  url "https://github.com/vibevicky-hub/ai-duo/releases/download/v0.2.4/ai-duo-0.2.4.tar.gz"
-  sha256 "99b92264f815022b63069b591f699a01358c65e8516a312f2dab745ef8e0be47"
+  url "https://github.com/vibevicky-hub/ai-duo/releases/download/v0.2.5/ai-duo-0.2.5.tar.gz"
+  sha256 "f8b3bc52bf35d413be77da88938cb3bc6327601a2946ad974045039c6fc8c8c3"
   license "MIT"
 
   depends_on :macos
@@ -26,8 +26,9 @@ class AiDuo < Formula
     <<~EOS
       Start AI Duo (it lives in the menu bar):
         ai-duo
-      To have it start by itself after a restart, open its menu and
-      tick "Open at login" ("Запускати разом із Mac").
+      On its first start it asks, in one window, for everything it needs:
+      the Claude and Codex connections, the Accessibility permission and opening at login.
+      After that it comes back by itself after a restart.
     EOS
   end
 
