@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let chatgpt = ChatGPTWatcher()
     private var statusItem: NSStatusItem!
     private var refreshTimer: Timer?
+    private var awake: NSObjectProtocol?
     private var lastMoods: [Pet: Mood] = [:]
 
 
@@ -41,7 +42,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self?.activeMode == .touchbar { self?.bar.reassert() }      // something may have pushed it off
         }
 
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in self?.refresh() }
+        // The pets must keep up while a menu is open and while the app sits unseen in the background:
+        // the timer runs in every run-loop mode, and macOS is told not to put the app to sleep
+        // ("App Nap" slows a hidden app's timers down to one tick in many seconds).
+        let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in self?.refresh() }
+        t.tolerance = 0.05
+        RunLoop.main.add(t, forMode: .common)
+        refreshTimer = t
+        awake = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiatedAllowingIdleSystemSleep], reason: "Following Claude and ChatGPT as they work")
         if CommandLine.arguments.contains("--demo") { startDemo() }
         refresh()
     }
@@ -83,6 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refresh() {
+        Timeline.tick()
+        Presence.tick()
         if let d = demo {
             if let now = d.now() {
                 if activeMode != now.step.mode { applyDisplayMode(now.step.mode) }
@@ -99,7 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if g.mood == .working, let start = chatgpt.runStart { MoodClock.shared.anchor(.chatgpt, .working, at: start) }
         show(c, g, policy: true)
         for (pet, mood) in [(Pet.claude, c.mood), (.chatgpt, g.mood)] {
-            if let old = lastMoods[pet], old != mood { Sounds.moodChanged(pet, from: old, to: mood) }
+            if let old = lastMoods[pet], old != mood {
+                Timeline.note("\(pet.rawValue) pet: \(old) -> \(mood)")
+                Sounds.moodChanged(pet, from: old, to: mood)
+            }
             lastMoods[pet] = mood
         }
     }
@@ -166,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         guard hide != autoHidden else { return }
         autoHidden = hide
+        Timeline.note(hide ? "pets hidden (\(ShowPolicy.current.rawValue): a video, slideshow or call is on, or nothing needs you)"
+                           : "pets shown again")
         switch activeMode {
         case .touchbar:
             // Hidden = the app's own Touch Bar comes back (e.g. the video scrubber).
