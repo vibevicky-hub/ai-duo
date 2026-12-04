@@ -46,8 +46,8 @@ enum Setup {
                            "Restart any Claude sessions that are already open afterwards."))
         }
         if steps.contains(.codex) {
-            text.append(tr("Codex запускає новий скрипт лише після твого підтвердження: у ChatGPT натисни «Review hooks» біля поля для повідомлення й дозволь скрипт AI Duo.",
-                           "Codex runs a new script only after you approve it: in ChatGPT, click \"Review hooks\" next to the message box and allow the AI Duo script."))
+            text.append(tr("Codex запускає новий скрипт лише після твого підтвердження: у ChatGPT відкрий «Налаштування…» → «Програмування» → «Хуки» → «Конфігурація користувача» й натисни «Довіряти». Якщо там порожньо, підказка є в меню AI Duo → «Підключення».",
+                           "Codex runs a new script only after you approve it: in ChatGPT open Settings… → Coding → Hooks → User config and click Trust. If that page is empty, the AI Duo menu → Connections tells what to do."))
         }
         text.append(tr("Усе можна змінити пізніше в меню AI Duo.", "You can change all of this later in the AI Duo menu."))
         alert.informativeText = text.joined(separator: "\n\n")

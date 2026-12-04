@@ -359,13 +359,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// How to approve the hook inside Codex (AI Duo can't, and shouldn't, do it for you).
+    /// The ChatGPT app lists hooks only while it has at least one folder (a local project):
+    /// with ordinary chats alone its Hooks page stays empty and no review button shows.
     private var codexApprovalHelp: String {
-        tr("Codex запускає новий скрипт лише після твого підтвердження. У застосунку ChatGPT натисни «Review hooks» біля поля для повідомлення " +
-           "(або відкрий Settings → Hooks) і дозволь скрипт AI Duo. Якщо кнопки не видно, перезапусти ChatGPT. " +
-           "Codex у Терміналі питає про це під час запуску (або команда /hooks).",
-           "Codex runs a new script only after you approve it. In the ChatGPT app, click \"Review hooks\" next to the message box " +
-           "(or open Settings → Hooks) and allow the AI Duo script. If the button isn't there, restart ChatGPT. " +
-           "Codex in Terminal asks about it when it starts (or use /hooks).")
+        tr("Codex запускає новий скрипт лише після твого підтвердження. У застосунку ChatGPT відкрий меню «ChatGPT» → «Налаштування…» → " +
+           "розділ «Програмування» → «Хуки», натисни рядок «Конфігурація користувача» і кнопку «Довіряти» біля хука " +
+           "(якщо його розгорнути, у полі «Команда» буде codex-hook.sh).\n\n" +
+           "Якщо там написано «Хуків не знайдено»: ChatGPT показує хуки, лише коли в ньому відкрито хоч одну папку. " +
+           "Вибери «Файл» → «Відкрити папку…», вкажи будь-яку папку (можна нову порожню; ChatGPT може спитати, чи довіряти їй) " +
+           "і зайди на сторінку «Хуки» ще раз.\n\n" +
+           "Codex у Терміналі сам питає про це під час запуску (або команда /hooks).",
+           "Codex runs a new script only after you approve it. In the ChatGPT app open ChatGPT → Settings… → Coding → Hooks, " +
+           "click the \"User config\" row and then Trust next to the hook (expand it to see codex-hook.sh as its command).\n\n" +
+           "If it says \"No hooks found\": ChatGPT lists hooks only when at least one folder is open in it. " +
+           "Choose File → Open Folder…, pick any folder (a new empty one is fine; ChatGPT may ask whether to trust it) " +
+           "and open the Hooks page again.\n\n" +
+           "Codex in Terminal asks about it by itself when it starts (or use /hooks).")
     }
 
     @objc private func toggleCodexHook() {
