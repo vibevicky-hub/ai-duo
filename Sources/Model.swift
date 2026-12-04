@@ -72,7 +72,7 @@ enum DisplayMode: String, CaseIterable {
         switch self {
         case .auto: return tr("Автоматично", "Automatic")
         case .touchbar: return "Touch Bar"
-        case .notch: return tr("Навколо чубчика", "Around the notch")
+        case .notch: return tr("Під чубчиком", "Under the notch")
         case .menubar: return tr("У рядку меню", "In the menu bar")
         }
     }
@@ -118,6 +118,12 @@ enum Paths {
     static let events = claudeDir.appendingPathComponent("events")
     static let hookScript = claudeDir.appendingPathComponent("hook.sh")
     static let claudeSettings = home.appendingPathComponent(".claude/settings.json")
+    // Codex (the ChatGPT app and Codex in a terminal): its own folder, and our hook for it.
+    static let codexHome = home.appendingPathComponent(".codex")
+    static let codexHooks = codexHome.appendingPathComponent("hooks.json")
+    static let codexConfig = codexHome.appendingPathComponent("config.toml")
+    static let codexHookScript = claudeDir.appendingPathComponent("codex-hook.sh")
+    static let codexEvents = claudeDir.appendingPathComponent("codex-events")
 
     static func resource(_ name: String) -> URL? {
         Bundle.main.resourceURL?.appendingPathComponent(name)
@@ -126,7 +132,7 @@ enum Paths {
     static func prepare() {
         let fm = FileManager.default
         // Only you can read these (the Claude events can contain what you asked Claude).
-        for dir in [support, characters, claudeDir, events] {
+        for dir in [support, characters, claudeDir, events, codexEvents] {
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
         }
@@ -136,6 +142,8 @@ enum Paths {
             try? fm.copyItem(at: src, to: hookScript)
             try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: hookScript.path)
         }
+        // The same for the Codex one.
+        if CodexHookInstaller.isInstalled { try? CodexHookInstaller.copyScript() }
     }
 }
 

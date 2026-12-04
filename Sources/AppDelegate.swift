@@ -54,6 +54,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             options: [.userInitiatedAllowingIdleSystemSleep], reason: "Following Claude and ChatGPT as they work")
         if CommandLine.arguments.contains("--demo") { startDemo() }
         refresh()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.offerSetup() }
+    }
+
+    /// The first start: ask for everything the pets need in one window (see Setup). A copy still
+    /// running from the disk image waits until it is in Applications.
+    private func offerSetup() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: Setup.offeredKey), LoginItem.isInstalled, demo == nil else { return }
+        defaults.set(true, forKey: Setup.offeredKey)
+        let steps = Setup.missing(accessibility: chatgpt.accessibilityAllowed)
+        guard !steps.isEmpty else { return }
+        let (alert, boxes) = Setup.window(for: steps)
+        let chosen: [Setup.Step]
+        if let answer = ProcessInfo.processInfo.environment["TOUCHPETS_SETUP_ANSWER"] {
+            // For tests: the answer comes from outside and no window is shown ("" means "not now").
+            chosen = steps.filter { answer.components(separatedBy: ",").contains($0.rawValue) }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            chosen = alert.runModal() == .alertFirstButtonReturn ? zip(steps, boxes).filter { $0.1.state == .on }.map { $0.0 } : []
+        }
+        Timeline.note("setup offered: \(steps.map { $0.rawValue }.joined(separator: ", ")); chosen: \(chosen.isEmpty ? "nothing" : chosen.map { $0.rawValue }.joined(separator: ", "))")
+        var problems: [String] = []
+        if chosen.contains(.claude) {
+            do { try HookInstaller.install() } catch { problems.append("Claude: " + error.localizedDescription) }
+        }
+        if chosen.contains(.codex) {
+            do { try CodexHookInstaller.install() } catch { problems.append("Codex: " + error.localizedDescription) }
+        }
+        if chosen.contains(.login) {
+            do { try LoginItem.set(true) } catch { problems.append(tr("Запуск разом із Mac: ", "Open at login: ") + error.localizedDescription) }
+        }
+        if chosen.contains(.chats) { askAccessibility() }
+        guard !problems.isEmpty else { return }
+        Timeline.note("setup problems: " + problems.joined(separator: "; "))
+        let failed = NSAlert()
+        failed.messageText = tr("Не все вдалося налаштувати", "Not everything could be set up")
+        failed.informativeText = problems.joined(separator: "\n") + "\n\n" + tr("Спробуй ще раз із меню AI Duo.", "Try again from the AI Duo menu.")
+        NSApp.activate(ignoringOtherApps: true)
+        failed.runModal()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -261,6 +300,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // One-time setup, and your own phrases.
         menu.addItem(submenu(tr("Підключення", "Connections"), [
             item(HookInstaller.isInstalled ? tr("Claude: підключено ✓", "Claude: connected ✓") : tr("Підключити Claude…", "Connect Claude…"), #selector(toggleHooks)),
+            item(!CodexHookInstaller.isInstalled ? tr("Підключити Codex…", "Connect Codex…")
+                 : CodexHookInstaller.isApproved ? tr("Codex: підключено ✓", "Codex: connected ✓")
+                 : tr("Codex: лишилося дозволити в ChatGPT…", "Codex: approve it in ChatGPT…"), #selector(toggleCodexHook)),
             item(chatgpt.accessibilityAllowed ? tr("Звичайні чати Claude і ChatGPT: стежу ✓", "Regular Claude and ChatGPT chats: watching ✓") : tr("Стежити за звичайними чатами Claude і ChatGPT…", "Watch regular Claude and ChatGPT chats…"),
                  #selector(askAccessibility)),
         ]))
@@ -311,6 +353,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             installed ? try HookInstaller.uninstall() : try HookInstaller.install()
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    /// How to approve the hook inside Codex (AI Duo can't, and shouldn't, do it for you).
+    private var codexApprovalHelp: String {
+        tr("Codex запускає новий скрипт лише після твого підтвердження. У застосунку ChatGPT натисни «Review hooks» біля поля для повідомлення " +
+           "(або відкрий Settings → Hooks) і дозволь скрипт AI Duo. Якщо кнопки не видно, перезапусти ChatGPT. " +
+           "Codex у Терміналі питає про це під час запуску (або команда /hooks).",
+           "Codex runs a new script only after you approve it. In the ChatGPT app, click \"Review hooks\" next to the message box " +
+           "(or open Settings → Hooks) and allow the AI Duo script. If the button isn't there, restart ChatGPT. " +
+           "Codex in Terminal asks about it when it starts (or use /hooks).")
+    }
+
+    @objc private func toggleCodexHook() {
+        let installed = CodexHookInstaller.isInstalled
+        let approved = installed && CodexHookInstaller.isApproved
+        let alert = NSAlert()
+        if !installed {
+            alert.messageText = tr("Підключити AI Duo до Codex?", "Connect AI Duo to Codex?")
+            alert.informativeText = tr(
+                "Тоді кухар покаже, коли Codex (у застосунку ChatGPT чи в Терміналі) зупинився й чекає твого дозволу. Без цього він у такі хвилини показує «працює».\n\n" +
+                "Програма додасть невеликий скрипт у ~/.codex/hooks.json (копія файлу збережеться поруч). Скрипт передає лише те, яка розмова чекає. " +
+                "Що саме Codex хоче запустити, він не читає.\n\n",
+                "The chef will then show when Codex (in the ChatGPT app or in Terminal) has stopped and is waiting for your permission. Without this it shows \"working\" at such moments.\n\n" +
+                "AI Duo will add a small script to ~/.codex/hooks.json (a copy of the file is saved next to it). The script only passes on which conversation is waiting. " +
+                "It doesn't read what Codex wants to run.\n\n") + codexApprovalHelp
+            alert.addButton(withTitle: tr("Підключити", "Connect"))
+            alert.addButton(withTitle: tr("Скасувати", "Cancel"))
+        } else if !approved {
+            alert.messageText = tr("Лишився один крок у ChatGPT", "One step left in ChatGPT")
+            alert.informativeText = codexApprovalHelp
+            alert.addButton(withTitle: tr("Зрозуміло", "Got it"))
+            alert.addButton(withTitle: tr("Відключити", "Disconnect"))
+        } else {
+            alert.messageText = tr("Відключити AI Duo від Codex?", "Disconnect AI Duo from Codex?")
+            alert.informativeText = tr("Програма прибере свій запис із ~/.codex/hooks.json.", "AI Duo will remove its entry from ~/.codex/hooks.json.")
+            alert.addButton(withTitle: tr("Відключити", "Disconnect"))
+            alert.addButton(withTitle: tr("Скасувати", "Cancel"))
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        let first = alert.runModal() == .alertFirstButtonReturn
+        do {
+            if !installed {
+                if first { try CodexHookInstaller.install() }
+            } else if approved ? first : !first {
+                try CodexHookInstaller.uninstall()
+            }
         } catch {
             NSAlert(error: error).runModal()
         }

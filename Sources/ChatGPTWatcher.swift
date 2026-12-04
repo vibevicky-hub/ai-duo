@@ -68,6 +68,7 @@ final class ChatGPTWatcher {
     private func tick() {
         ticks += 1
         pollCodex(lookForNew: ticks % 4 == 1)
+        readCodexEvents(Date())
         if ticks % 4 == 3 { pollApp() }
     }
 
@@ -179,8 +180,12 @@ final class ChatGPTWatcher {
         let logs = codex.map { "\($0.key.prefix(36)): \($0.value.mood)" + ($0.value.turnOpen ? " (turn open)" : "") }
             .sorted().joined(separator: "\n")
         let locks = locksStayHeld ? "yes" : "not known yet"
+        let hook = !CodexHookInstaller.isInstalled ? "not connected (AI Duo menu, Connections)"
+            : !CodexHookInstaller.isApproved ? "connected, but not approved in Codex yet (it doesn't run until then)"
+            : "connected and approved; last signal: " + (lastCodexEvent.map { Timeline.clock($0) } ?? "none since AI Duo started")
         try? (text + "\nCodex logs followed: \(codex.count)\n" + logs
-              + "\nCan tell a live conversation from a dead one: \(locks)\nUpdated: \(Date())\n").write(
+              + "\nCan tell a live conversation from a dead one: \(locks)"
+              + "\nCodex tells when it waits for your permission: \(hook)\nUpdated: \(Date())\n").write(
             to: Paths.support.appendingPathComponent("chatgpt-debug.txt"), atomically: true, encoding: .utf8)
     }
 
@@ -434,6 +439,54 @@ final class ChatGPTWatcher {
         }
     }
 
+    // MARK: Codex asks for your permission
+
+    /// TOUCHPETS_CODEX_EVENTS lets tests point at a scratch folder.
+    private let codexEvents: URL = ProcessInfo.processInfo.environment["TOUCHPETS_CODEX_EVENTS"].map { URL(fileURLWithPath: $0) }
+        ?? Paths.codexEvents
+    private var lastCodexEvent: Date?
+    private var codexParents: [String: String] = [:]      // a helper conversation's id -> the conversation it works for
+
+    /// Codex's log doesn't say when a conversation stops to ask for your permission, but Codex can
+    /// run a script at that very moment (see CodexHookInstaller). Ours leaves a small file holding
+    /// the conversation's id and nothing else. The wait is over when the log shows that the tool
+    /// it was about has answered (or the turn ends).
+    private func readCodexEvents(_ now: Date) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: codexEvents.path), !names.isEmpty else { return }
+        for name in names.sorted() {
+            let url = codexEvents.appendingPathComponent(name)
+            let written = min(now, ((try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date) ?? now)
+            let age = now.timeIntervalSince(written)
+            guard name.hasSuffix(".txt") else {
+                if age > 60 { try? fm.removeItem(at: url) }            // something half-written and left behind
+                continue
+            }
+            var id = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            for _ in 0..<4 { if let above = codexParents[id] { id = above } else { break } }
+            let key = id.count == 36 ? codex.first { $0.value.thread.lowercased() == id }?.key : nil
+            guard let key, var s = codex[key], (s.turnOpen && !s.answered && !s.failed) || s.dropped else {
+                // About a conversation that isn't followed (yet): its log may only just have
+                // appeared, so the note is kept for a few seconds.
+                if age > 5 || id.count != 36 { try? fm.removeItem(at: url) }
+                continue
+            }
+            try? fm.removeItem(at: url)
+            lastCodexEvent = now
+            if s.dropped {                                             // given up on as dead, but it is asking
+                s.dropped = false; s.turnOpen = true; s.answered = false; s.failed = false; s.mood = .working
+            }
+            // A question it has put to you meanwhile stays up; asking twice changes nothing.
+            guard s.mood == .working else { codex[key] = s; continue }
+            s.mood = .permission; s.since = written; s.seen = now; s.noticed = now; s.lockFreeSince = nil
+            s.text = Texts.next("chatgpt_wait", fallback: tr("ChatGPT чекає на тебе", "ChatGPT is waiting for you"))
+            if s.desktop { lastCodexChange = now }
+            codex[key] = s
+            Timeline.note("codex log \(key.dropLast(6).suffix(12)): working -> permission (Codex said it is waiting for you), written \(Timeline.clock(written)), noticed "
+                + String(format: "%.1f s later", age))
+        }
+    }
+
     // MARK: Reading a log
 
     /// Logs that aren't your own conversations: the app's background helpers (e.g. "guardian_review",
@@ -461,7 +514,7 @@ final class ChatGPTWatcher {
     }
 
     /// The first line of a log says whose conversation it is. nil = the line isn't fully written yet.
-    private static func firstLine(_ h: FileHandle) -> (yours: Bool, desktop: Bool)? {
+    private static func firstLine(_ h: FileHandle) -> (yours: Bool, desktop: Bool, parent: String?)? {
         try? h.seek(toOffset: 0)
         var head = Data()
         var complete = false
@@ -469,15 +522,16 @@ final class ChatGPTWatcher {
             head.append(chunk)
             if let nl = head.firstIndex(of: 0x0A) { head = head[head.startIndex..<nl]; complete = true; break }
         }
-        guard complete else { return head.count >= 4_000_000 ? (true, false) : nil }
+        guard complete else { return head.count >= 4_000_000 ? (true, false, nil) : nil }
         guard let meta = try? JSONSerialization.jsonObject(with: head) as? [String: Any],
-              let payload = meta["payload"] as? [String: Any] else { return (true, false) }
+              let payload = meta["payload"] as? [String: Any] else { return (true, false, nil) }
         let desktop = (payload["originator"] as? String ?? "").lowercased().contains("desktop")
-        if !(payload["parent_thread_id"] is NSNull), payload["parent_thread_id"] != nil { return (false, desktop) }
-        if let source = payload["thread_source"] as? String, source != "user" { return (false, desktop) }
+        let parent = payload["parent_thread_id"] as? String
+        if !(payload["parent_thread_id"] is NSNull), payload["parent_thread_id"] != nil { return (false, desktop, parent) }
+        if let source = payload["thread_source"] as? String, source != "user" { return (false, desktop, parent) }
         // Helpers the app starts by itself (reviewers, sub-agents) are marked as such.
-        if let source = payload["source"] as? [String: Any], source["subagent"] != nil { return (false, desktop) }
-        return (true, desktop)
+        if let source = payload["source"] as? [String: Any], source["subagent"] != nil { return (false, desktop, parent) }
+        return (true, desktop, nil)
     }
 
     /// The last "started / finished / stopped" mark in a log, searching back from the end in chunks
@@ -519,7 +573,13 @@ final class ChatGPTWatcher {
             // First time we see this log: skip background helpers; work out where your chat stands
             // from its last start / finish, then follow only what's written from now on.
             guard let first = ChatGPTWatcher.firstLine(h) else { return }          // not written yet: next time
-            guard first.yours else { ignoredCodex.insert(key); return }
+            guard first.yours else {
+                ignoredCodex.insert(key)
+                // A helper of one of your conversations: if it ever asks for permission, that
+                // conversation is the one waiting for you.
+                if let parent = first.parent { codexParents[String(key.dropLast(6).suffix(36)).lowercased()] = parent.lowercased() }
+                return
+            }
             var s = Source(mood: .idle, since: modified, seen: modified, focused: false, text: "")
             s.desktop = first.desktop
             s.thread = String(key.dropLast(6).suffix(36))

@@ -13,6 +13,21 @@ if CommandLine.arguments.contains("--install-hooks") || CommandLine.arguments.co
     }
 }
 
+// Command-line helper for scripts and tests: --codex-hook on | off | status
+if let i = CommandLine.arguments.firstIndex(of: "--codex-hook") {
+    let what = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : "status"
+    do {
+        if what == "on" { try CodexHookInstaller.install() } else if what == "off" { try CodexHookInstaller.uninstall() }
+        let state = !CodexHookInstaller.isInstalled ? "not connected"
+            : CodexHookInstaller.isApproved ? "connected and approved in Codex" : "connected, not approved in Codex yet"
+        print("AI Duo and Codex: \(state) (\(Paths.codexHooks.path))")
+        exit(0)
+    } catch {
+        print("Error: \(error.localizedDescription)")
+        exit(1)
+    }
+}
+
 // Command-line helper for scripts and tests: --login-item on | off | status
 if let i = CommandLine.arguments.firstIndex(of: "--login-item") {
     let what = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : "status"
@@ -24,6 +39,19 @@ if let i = CommandLine.arguments.firstIndex(of: "--login-item") {
         print("Error: \(error.localizedDescription)")
         exit(1)
     }
+}
+
+// Developer helper: draws the first-start window into setup.png (add "-language en" or "-language uk").
+if let i = CommandLine.arguments.firstIndex(of: "--render-setup"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    let (alert, _) = Setup.window(for: [.claude, .codex, .chats, .login])
+    alert.layout()
+    if let view = alert.window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]).appendingPathComponent("setup.png"))
+    }
+    exit(0)
 }
 
 // Developer helper: draws the Touch Bar strip in the main states into floating.png, with real
@@ -150,7 +178,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-readme"), i + 1 < Comm
         .pet(.chatgpt, .working, "ChatGPT: " + pick("chatgpt_working", 1)),
         .dim(tr("Мем дня: ", "Meme of the day: ") + pick("idle", 0)), .sep,
         .sub(tr("Де показувати", "Where to show")), .open(tr("Коли показувати", "When to show")),
-        .sub(tr("Звуки", "Sounds")), .sub("Мова · Language"), .item(tr("Сховати з Touch Bar", "Hide from Touch Bar")), .sep,
+        .sub(tr("Звуки", "Sounds")), .sub("Мова · Language"), .item(tr("Запускати разом із Mac", "Open at login")),
+        .item(tr("Сховати з Touch Bar", "Hide from Touch Bar")), .sep,
         .sub(tr("Підключення", "Connections")), .item(tr("Показати, як це працює", "Show how it works")), .sep,
         .item(tr("Вийти з AI Duo", "Quit AI Duo")),
     ]
@@ -348,8 +377,10 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-notch"), i + 1 < Comma
          PetStatus(mood: .done, text: "Подано! Твоя черга", sub: "за 2хв 5с"), true),
     ]
     for (name, c, g, hover) in cases {
-        let v = NotchView(frame: NSRect(x: 0, y: 0, width: 560, height: 24 + 2 * 30 + 24))
-        v.notchHeight = 24
+        // A MacBook Pro's notch, with a pretend menu bar behind it to show what the island covers.
+        let v = NotchView(frame: NSRect(x: 0, y: 0, width: 560, height: 32 + 28 + 2 * 30 + 24))
+        v.notchHeight = 32
+        v.notchWidth = 185
         v.claude = c
         v.chatgpt = g
         v.hovering = hover
@@ -359,6 +390,16 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-notch"), i + 1 < Comma
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         NSColor(white: 0.93, alpha: 1).setFill()
         v.bounds.fill()
+        let bar = NSRect(x: 0, y: v.bounds.height - v.notchHeight, width: v.bounds.width, height: v.notchHeight)
+        NSColor(white: 0.80, alpha: 1).setFill()
+        bar.fill()
+        let menuFont: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor(white: 0.15, alpha: 1)]
+        let menus = "Файл   Редагування   Перегляд   Вікно   Довідка" as NSString, clock = "100 %    Пт 14:20" as NSString
+        let notchLeft = (v.bounds.width - v.notchWidth) / 2
+        menus.draw(at: NSPoint(x: notchLeft - 8 - menus.size(withAttributes: menuFont).width, y: bar.midY - 8), withAttributes: menuFont)
+        clock.draw(at: NSPoint(x: notchLeft + v.notchWidth + 8, y: bar.midY - 8), withAttributes: menuFont)
+        NSColor.black.setFill()
+        NSRect(x: notchLeft, y: bar.minY, width: v.notchWidth, height: v.notchHeight).fill()      // the notch itself
         NSGraphicsContext.restoreGraphicsState()
         v.cacheDisplay(in: v.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("notch-\(name).png"))
