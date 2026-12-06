@@ -177,7 +177,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-readme"), i + 1 < Comm
     let rows: [Row] = [
         .pet(.claude, .working, "Claude: " + pick("claude_working", 0)),
         .pet(.chatgpt, .working, "ChatGPT: " + pick("chatgpt_working", 1)),
-        .dim(tr("Мем дня: ", "Meme of the day: ") + pick("idle", 0)), .sep,
+        .dim(tr("Фраза дня: ", "Phrase of the day: ") + pick("idle", 0)), .sep,
         .sub(tr("Де показувати", "Where to show")), .open(tr("Коли показувати", "When to show")),
         .sub(tr("Звуки", "Sounds")), .sub("Мова · Language"), .item(tr("Запускати разом із Mac", "Open at login")),
         .item(tr("Сховати з Touch Bar", "Hide from Touch Bar")), .sep,

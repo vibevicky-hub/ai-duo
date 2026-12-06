@@ -1,129 +1,149 @@
-# AI Duo phrases and memes (English). The Ukrainian ones are in texts.txt.
+# AI Duo phrases (English). The Ukrainian ones are in texts.txt.
 # One line = one phrase. Lines starting with # are notes, the app doesn't show them.
 # Don't rename the [sections]: they tell the app when to show which phrase.
 # This file is built into the app: changes reach people with the next version.
 
 [idle]
-# When nothing is going on: the meme of the day (one per day, then the next one).
+# When nothing is going on: the phrase of the day (not memes, just phrases: one per day, then the next one).
 Do good, don't do bad
 Don't put off till tomorrow what you can skip altogether
 A wolf isn't who's a wolf, but who's a wolf
 Drink water. Water won't drink itself
 If you don't know what to do, act like you do
 Never give up. Unless it's a parking spot
+Forgot? Don't forget
 If the wolf is silent, better not interrupt
 Look at them, nothing but memes in their head
 Who did great? I did
 Fuck, I don't have a meme for this
 Life is soup, and I'm a fork
 Work won't run away. Neither will I
+So what the fuck is this whole event for?
 I see obstacles. I don't see the goal
 Let's go fuck around, I'm begging you
 Everything will be fine. Allegedly
 A wolf doesn't fall. A wolf lies down to rest
 If it doesn't work, don't touch it. If it works, even more so
 Oh well, let it be
+Think, People
 I'm not lazy, I'm optimizing my movements
 Damn it all
 Who am I? I'm a ginger monkey
 Show's cancelled
 Have you tried turning it off and on again?
 Dream big, sleep long
+I see no problem
 The scoreboard is being configured
 Is anyone here normal?
 Chapter 9: I'm shoveling shit
 Be yourself. Everyone else is taken
 Meh
 A wolf is never late. A wolf arrives when needed
+Dog crap, whatever
 Lord, help me
 Oh no, what's gonna happen
 Don't worry. Why are you even worrying?
 Eat first, decide later
 Don't push the horses
 Could go for McDonald's right now instead of all this
+Where's the snake?
 Do whatever you want
 Same difference
 Today is better than yesterday. A bit
 A bug is a feature without documentation
 The soup won't eat itself
 This is too much, but keep going
+Don't be a killjoy
 I'll take two
 We hear you loud
 Here we go again
 We have what we have
 Look at that, it works
 Don't fear mistakes. Fear Mondays
+Wh-who the fuck cares?
 Well, well, well
 Buddy, don't be a pain in the ass
 Work is in full swing. I'm nearby
 What can I say… Hang in there!
 Doing nothing is a skill too
 And off we go
+No time for sadness
 Something's just kind of, I don't know
 Don't kick someone when they're down. They're resting
 Sit still, don't fuss
 Life is short. Smile while you still have teeth
 It is what it is
 How do you like that, Elon Musk?
+Live your life
 Dumplings solve everything
 What a plot twist
 Why worry when you can be held hostage by intrusive thoughts?
 A wolf doesn't procrastinate. A wolf plans
 Work hard and you'll rise
 Everything's clear, but nothing makes sense
+Pike, fuck
 Real ones don't cry, they draw conclusions
 Move along, nothing to see here
 What doesn't kill us gives us content
 Sit down, F
 What a joke
 Your ad could be here
+In Ukrainian, please
 Forget it
 A thought came. And left
 A wolf goes to the forest, not to meetings
 Oh, so that's how it is
 Sometimes you just need to sit and sit
 Why is money so expensive?
+Personally, I don't give a fuck
 Why so formal, aren't we family?
 Can't figure this out without a drink
 Manager! We have a cancellation!
 Hold my beer
 Life's too short anyway
 Well, that's beautiful
+One life for all the love
 Sit. Think. Sit some more
 "As agreed…": the start of every email
 Not my circus, not my monkeys
 The house is on fire? Burn the barn too
 I want to live in the forest with squirrels
 Who never hurries is never late
+My life - my rules
 On my way, just putting my slippers on
 Alright folks, let's go
 You knew what you signed up for
 A samurai has no motivation, only discipline
 Well, holy moly
 A reminder about the reminder
+Don't dilly-dally
 Fuck, what, where?
 If life is a challenge, I'll call back later
 We don't look for easy ways. We just don't find them
 Here we are powerless
 When it's complicated, keep it simple
 Don't know whether to laugh or cry
+My thoughts - my hang-ups
 A wolf has no deadlines. A wolf has a forest
 Oh, time to make some instant noodles
 Here goes nothing
 It's not a bug, it's a feature
 Well, what can I say, if it, of course…
 No fucking idea. Approved anyway
+Eat, meditate, make love
 What was that?
 Here comes the heat!
 Click, and done
 The main thing is to name the file right
 Whatever-it's-called, who cares
 Meme loading…
+Be a decent human
 Nobody knows what's in your thermos. Use it
 Don't count your chickens before they hatch
 Well, there you go
 It ain't over yet
 It's not that simple
+Fuck it all with three-phase current
 
 [claude_permission]
 # Claude asks permission to do something.

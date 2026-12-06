@@ -14,7 +14,7 @@ final class Demo {
     ] }
     /// Each mode shows: resting, both working, Claude needs you, both done.
     static var phases: [(name: String, seconds: Double)] { [
-        (tr("Обидва відпочивають: посередині мем дня", "Both resting: meme of the day in the middle"), 6),
+        (tr("Обидва відпочивають: посередині фраза дня", "Both resting: phrase of the day in the middle"), 6),
         (tr("Обидва працюють", "Both working"), 7),
         (tr("Claude просить дозволу, ChatGPT ще варить", "Claude asks permission, ChatGPT is still cooking"), 6),
         (tr("Обидва закінчили", "Both done"), 6),

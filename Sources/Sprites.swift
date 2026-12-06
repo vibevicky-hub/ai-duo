@@ -9,6 +9,9 @@ final class Sprites {
     private var custom: [String: [NSImage]] = [:]
     /// Seconds each custom frame stays on screen (from animation.json next to the PNGs), same order as `custom`.
     private var durations: [String: [Double]] = [:]
+    /// Where an animation starts over once it has played through (an index into `custom`): the chef opens
+    /// the pot once and then keeps celebrating, instead of closing it and opening it again.
+    private var loopStart: [String: Int] = [:]
     private var placeholders: [String: [NSImage]] = [:]
     private var scannedAt = Date.distantPast
 
@@ -32,7 +35,9 @@ final class Sprites {
         }
         let d = durations[key] ?? Array(repeating: Sprites.frameDuration(state), count: frames.count)
         let total = d.reduce(0, +)
-        var t = total > 0 ? time.truncatingRemainder(dividingBy: total) : 0
+        let intro = d.prefix(min(loopStart[key] ?? 0, d.count - 1)).reduce(0, +)
+        var t = time < total ? max(0, time)
+              : total - intro > 0 ? intro + (time - intro).truncatingRemainder(dividingBy: total - intro) : 0
         for (i, len) in d.enumerated() {
             if t < len { return frames[i] }
             t -= len
@@ -71,9 +76,10 @@ final class Sprites {
         // Drawings shipped with the app first; the user's folder replaces them state by state.
         var mergedFrames: [String: [NSImage]] = [:]
         var mergedDurations: [String: [Double]] = [:]
+        var mergedLoops: [String: Int] = [:]
         for dir in dirs {
             let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-            let timing = Sprites.frameTimings(files.filter { $0.pathExtension.lowercased() == "json" })
+            let (timing, loopFrom) = Sprites.frameTimings(files.filter { $0.pathExtension.lowercased() == "json" })
             var found: [String: [(Int, NSImage, Double?)]] = [:]
             for url in files where url.pathExtension.lowercased() == "png" {
                 let name = url.deletingPathExtension().lastPathComponent.lowercased()
@@ -85,6 +91,7 @@ final class Sprites {
             for (key, frames) in found {
                 let sorted = frames.sorted { $0.0 < $1.0 }
                 mergedFrames[key] = sorted.map { $0.1 }
+                mergedLoops[key] = sorted.firstIndex { loopFrom.contains("\(key)_\($0.0)") }
                 let state = String(key.split(separator: "_").last ?? "")
                 mergedDurations[key] = sorted.map { $0.2 ?? Sprites.frameDuration(state) }
             }
@@ -96,16 +103,20 @@ final class Sprites {
             for (key, frames) in custom where key.hasPrefix(pet + "_") {
                 mergedFrames[key] = frames
                 mergedDurations[key] = durations[key]
+                mergedLoops[key] = loopStart[key]
             }
         }
         custom = mergedFrames
         durations = mergedDurations
+        loopStart = mergedLoops
     }
 
     /// Reads frame durations from animation.json files: either {"frames": [{file, duration_ms}]}
-    /// or {"animations": [{"frames": [...]}, ...]}. Returns file name (no extension) -> seconds.
-    private static func frameTimings(_ urls: [URL]) -> [String: Double] {
+    /// or {"animations": [{"frames": [...], "loop_from": file}, ...]}. Returns file name (no extension)
+    /// -> seconds, and the frames an animation starts over from after its first play.
+    private static func frameTimings(_ urls: [URL]) -> ([String: Double], Set<String>) {
         var out: [String: Double] = [:]
+        var loops: Set<String> = []
         func take(_ frames: Any?) {
             for f in frames as? [[String: Any]] ?? [] {
                 guard let file = f["file"] as? String, let ms = f["duration_ms"] as? Double else { continue }
@@ -116,9 +127,12 @@ final class Sprites {
             guard let data = try? Data(contentsOf: url),
                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
             take(obj["frames"])
-            for a in obj["animations"] as? [[String: Any]] ?? [] { take(a["frames"]) }
+            for a in obj["animations"] as? [[String: Any]] ?? [] {
+                take(a["frames"])
+                if let file = a["loop_from"] as? String { loops.insert((file as NSString).deletingPathExtension.lowercased()) }
+            }
         }
-        return out
+        return (out, loops)
     }
 
     // MARK: - Placeholder pixel pets (15 x 15 grid, 2 pt per pixel = 30 pt tall)

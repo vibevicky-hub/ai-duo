@@ -1,5 +1,5 @@
-// Draws the ChatGPT pet: a little blue chef ("let him cook") with his pot, spoon and a tray
-// of varenyky. Pixel art on a 45x30 grid, saved at 2x as 90x60 PNGs:
+// Draws the ChatGPT pet: a little blue chef ("let him cook") with his pot and spoon; when the
+// answer is ready he lifts the lid and a roast turkey pops up. Pixel art on a 45x30 grid, saved at 2x as 90x60 PNGs:
 // chatgpt_<idle|work|wait|done>_<n>.png plus chatgpt-animation.json with frame timings.
 //
 // Usage: swiftc -o /tmp/make-chef tools/make-chef.swift && /tmp/make-chef Resources/characters
@@ -17,9 +17,7 @@ let flame1: UInt32 = 0xF2C14E, flame2: UInt32 = 0xF08A3C, flame3: UInt32 = 0xE05
 let thing: UInt32 = 0xF4B39C, thingShade: UInt32 = 0xD98C76
 let steam: UInt32 = 0xDADDE1, wood: UInt32 = 0xA8733F, woodTip: UInt32 = 0xD9A46A, burner: UInt32 = 0x4A5058, clang: UInt32 = 0xF4F1EA
 let carrot: UInt32 = 0xF08A3C, leaf: UInt32 = 0x6FBF4A
-let plate: UInt32 = 0xE8E8E8, plateShade: UInt32 = 0xBFC3C7
-let cloche: UInt32 = 0xC9CED6, clocheShine: UInt32 = 0xF0F2F5, knob: UInt32 = 0x9AA2AC
-let dough: UInt32 = 0xF6EBCF, doughEdge: UInt32 = 0xD9C59C
+let lidShine: UInt32 = 0xF0F2F5
 let spark: UInt32 = 0xFFF3B0, question: UInt32 = 0xF4F1EA, drop: UInt32 = 0xF2C14E
 
 struct Grid {
@@ -141,12 +139,19 @@ func chef(_ c: inout Grid, eyes: Eyes, mouth: Mouth, arm: RightArm, dy: Int = 0,
         c.dot(19, 2 + t + wiggle, drop)                     // ...with something to taste
     case .toss:                                          // hand up, ready to throw and catch
         c.fill(17, 12 + t, 2, 4, body)
-    case .lift(let toY):                                 // arm climbing to the cloche's edge
-        let fromY = 16 + t
-        for (i, x) in stride(from: 17, through: 22, by: 1).enumerated() {
-            let y = fromY + (toY - fromY) * i / 5
-            c.fill(x, y, 1, 3, body)
+    case .lift(let toY):                                 // arm reaching up to the pot lid's edge
+        let fromY = 15 + t
+        c.fill(17, fromY, 2, 3, body)
+        var x = 17, y = fromY
+        let dx = 21 - 17, dy = -abs(toY - fromY), sy = toY < fromY ? -1 : 1
+        var err = dx + dy
+        while !(x == 21 && y == toY) {
+            c.fill(x, y, 2, 2, body)
+            let e2 = 2 * err
+            if e2 >= dy { err += dy; x += 1 }
+            if e2 <= dx { err += dx; y += sy }
         }
+        c.fill(21, toY, 2, 3, body)
     }
 }
 
@@ -199,35 +204,6 @@ func kitchen(_ c: inout Grid, fire: Int, steamPhase: Int?, carrotY: Int? = nil, 
             let y = base.1 - ((p + i * 2) % 6)
             let x = base.0 + ((p + i) % 2)
             if y >= 0 { c.fill(x, y, 2, 2, steam) }
-        }
-    }
-}
-
-/// Tray with a cloche over three varenyky. `lift` 0 = closed, higher = cover raised.
-func tray(_ c: inout Grid, lift: Int, sparks: Int?) {
-    c.fill(22, 25, 18, 1, plate)
-    c.fill(24, 26, 14, 1, plateShade)
-    // Varenyky: little crescents with crimped edges
-    for x in [23, 29, 35] {
-        c.fill(x + 1, 22, 3, 1, dough)          // rounded top
-        c.fill(x, 23, 5, 1, dough)
-        c.fill(x, 24, 5, 1, dough)
-        for k in stride(from: 0, to: 5, by: 2) { c.dot(x + k, 24, doughEdge) }   // pinched edge
-    }
-    // Cloche
-    let top = 15 - lift
-    c.fill(29, top - 1, 4, 1, knob)
-    c.fill(27, top, 8, 1, cloche)
-    c.fill(25, top + 1, 12, 1, cloche)
-    c.fill(24, top + 2, 14, 2, cloche)
-    c.fill(23, top + 4, 16, 6, cloche)
-    c.fill(26, top + 2, 2, 3, clocheShine)
-    c.fill(22, top + 10, 18, 1, knob)
-    if lift == 0 { return }
-    if let s = sparks {
-        let sets: [[(Int, Int)]] = [[(24, 19), (37, 18), (31, 20)], [(26, 18), (35, 20), (40, 21)]]
-        for (x, y) in sets[s % 2] {
-            c.dot(x, y, spark); c.dot(x - 1, y, spark); c.dot(x + 1, y, spark); c.dot(x, y - 1, spark); c.dot(x, y + 1, spark)
         }
     }
 }
@@ -401,20 +377,92 @@ wait += [
     (frame { kitchen(&$0, fire: 2, steamPhase: nil); chef(&$0, eyes: .big, mouth: .small, arm: .toss); stick(&$0, 0); questionMark(&$0, x: 25, y: 2) }, 2000),
 ]
 
-// Done: lifts the cloche smoothly, ta-da, varenyky with twinkling sparkles.
-var done: [(Grid, Int)] = [
-    (frame { tray(&$0, lift: 0, sparks: nil); chef(&$0, eyes: .happy, mouth: .smile, arm: .lift(toY: 19)) }, 450),
+// MARK: - Done: the pot with a roast turkey
+
+let roast: UInt32 = 0xD98A3D, roastDark: UInt32 = 0xA65A27, roastLight: UInt32 = 0xF2B866
+let bone: UInt32 = 0xF4F1EA, boneShade: UInt32 = 0xD6D2C8, lidKnob: UInt32 = 0x4A5058
+
+/// A roast turkey on its back, legs up: 'W' bone, 'k' bone shade, 'R' golden skin, 'L' shine, 'd' darker crust.
+let turkeyShape = [
+    "...............WW.",
+    "............WW.WW.",
+    "............WWk...",
+    "...dddddd..kdRd...",
+    ".ddLLLRRRddRRRd...",
+    "dLLRRRRRRRdRRd....",
+    "dLRRRRRRRRRddd....",
+    "dRRRRRRRRRRRRRd...",
+    "dRRRRRRRRRRRRRd...",
+    ".ddddddddddddd....",
 ]
-for lift in [1, 2, 3, 5, 7, 8, 9] {
-    done.append((frame { tray(&$0, lift: lift, sparks: lift >= 5 ? 0 : nil)
-                         chef(&$0, eyes: .happy, mouth: .smile, arm: .lift(toY: 19 - lift)) }, 55))
+func turkey(_ c: inout Grid, top: Int) {
+    for (y, row) in turkeyShape.enumerated() where top + y < 14 { for (i, ch) in row.enumerated() where ch != "." {
+        let col: UInt32 = ch == "W" ? bone : ch == "k" ? boneShade : ch == "R" ? roast : ch == "L" ? roastLight : roastDark
+        c.dot(23 + i, top + y, col)
+    } }
 }
-done += [
-    (frame { tray(&$0, lift: 9, sparks: 0); chef(&$0, eyes: .happy, mouth: .open, arm: .lift(toY: 10), dy: 1) }, 420),   // ta-da!
-    (frame { tray(&$0, lift: 9, sparks: 1); chef(&$0, eyes: .happy, mouth: .smile, arm: .lift(toY: 10)) }, 420),
-    (frame { tray(&$0, lift: 9, sparks: 0); chef(&$0, eyes: .happy, mouth: .open, arm: .lift(toY: 10), dy: 1) }, 420),
-    (frame { tray(&$0, lift: 9, sparks: 1); chef(&$0, eyes: .happy, mouth: .smile, arm: .lift(toY: 10)) }, 900),
+
+/// The pot from the work scene, fire out, its lid `lift` pixels up (0 = closed), a turkey inside
+/// that comes up with the lid, steam puffs and sparkles. Returns the row of the lid's rim (for the hand).
+@discardableResult
+func potReveal(_ c: inout Grid, lift: Int, hop: Int = 0, pop: Int = 0, steamAt: [(Int, Int)] = [], sparks: Int? = nil) -> Int {
+    c.fill(24, 24, 2, 3, burner); c.fill(36, 24, 2, 3, burner)
+    let rim = 13 - lift - hop
+    // The turkey sits under the lid and comes up with it; once the lid is high it pops up a little.
+    if lift > 0 { turkey(&c, top: max(6 - pop, rim + 2)) }
+    // Pot (drawn over the turkey: only what is above the rim shows)
+    c.fill(23, 14, 16, 1, potRim)
+    c.fill(24, 15, 14, 8, pot)
+    c.fill(25, 23, 12, 1, pot)
+    c.fill(25, 16, 1, 5, potShine)
+    c.fill(21, 16, 2, 2, potRim); c.fill(39, 16, 2, 2, potRim)
+    // Lid: knob, dome, rim
+    c.fill(29, rim - 3, 4, 1, lidKnob)
+    c.fill(26, rim - 2, 10, 1, potRim)
+    c.fill(24, rim - 1, 14, 1, potRim)
+    c.fill(26, rim - 2, 2, 1, lidShine)
+    c.fill(23, rim, 16, 1, pot)
+    for (x, y) in steamAt { c.fill(x, y, 2, 2, steam) }
+    if let s = sparks {
+        let sets: [[(Int, Int)]] = [[(42, 4), (31, 6), (43, 12)], [(41, 9), (27, 6), (43, 1)]]
+        for (x, y) in sets[s % 2] {
+            c.dot(x, y, spark); c.dot(x - 1, y, spark); c.dot(x + 1, y, spark); c.dot(x, y - 1, spark); c.dot(x, y + 1, spark)
+        }
+    }
+    return rim
+}
+
+func doneFrame(lift: Int, hop: Int = 0, pop: Int = 0, steamAt: [(Int, Int)] = [], sparks: Int? = nil,
+               eyes: Eyes = .happy, mouth: Mouth = .smile) -> Grid {
+    frame {
+        let rim = potReveal(&$0, lift: lift, hop: hop, pop: pop, steamAt: steamAt, sparks: sparks)
+        chef(&$0, eyes: eyes, mouth: mouth, arm: .lift(toY: rim - 1), dy: hop)
+    }
+}
+
+// Done: lifts the lid off the pot, a puff of steam, and a golden roast turkey pops up (played once)...
+let doneIntro: [(Grid, Int)] = [
+    (doneFrame(lift: 0, steamAt: [(39, 12), (34, 7)]), 450),
+    (doneFrame(lift: 1, steamAt: [(40, 10), (35, 6)]), 70),
+    (doneFrame(lift: 2, steamAt: [(20, 10), (40, 9), (25, 9)]), 70),
+    (doneFrame(lift: 4, steamAt: [(20, 8), (40, 7), (24, 6), (36, 6)]), 60),
+    (doneFrame(lift: 6, steamAt: [(19, 6), (41, 5), (37, 3)], mouth: .open), 60),
+    (doneFrame(lift: 8, steamAt: [(19, 4), (42, 3), (38, 1)], mouth: .open), 60),
+    (doneFrame(lift: 9, steamAt: [(42, 1)], eyes: .big, mouth: .open), 160),
+    (doneFrame(lift: 9, pop: 1, sparks: 0, mouth: .open), 90),
 ]
+// ...then ta-da, over and over: two happy hops, then he stands proudly while the turkey steams and twinkles.
+let doneLoop: [(Grid, Int)] = [
+    (doneFrame(lift: 9, hop: 1, pop: 1, sparks: 0, mouth: .open), 420),
+    (doneFrame(lift: 9, steamAt: [(32, 6)], sparks: 1), 420),
+    (doneFrame(lift: 9, hop: 1, pop: 1, sparks: 0, mouth: .open), 420),
+    (doneFrame(lift: 9, steamAt: [(32, 6)], sparks: 1), 900),
+    (doneFrame(lift: 9, steamAt: [(26, 6)], sparks: 0), 700),
+    (doneFrame(lift: 9, steamAt: [(32, 6)], sparks: 1, eyes: .blink), 140),
+    (doneFrame(lift: 9, steamAt: [(32, 5)], sparks: 1), 700),
+    (doneFrame(lift: 9, steamAt: [(25, 5)], sparks: 0), 700),
+]
+let done = doneIntro + doneLoop
 
 // MARK: - Write
 
@@ -431,7 +479,10 @@ for (state, frames) in [("idle", idle), ("work", work), ("wait", wait), ("done",
         grid.save("\(out)/\(file)")
         list.append(["file": file, "duration_ms": ms])
     }
-    animations.append(["state": state, "frames": list])
+    var entry: [String: Any] = ["state": state, "frames": list]
+    // The pot is opened once; after that only the celebration repeats.
+    if state == "done" { entry["loop_from"] = "chatgpt_done_\(doneIntro.count + 1).png" }
+    animations.append(entry)
 }
 let json: [String: Any] = ["character": "ChatGPT pet (blue chef, let him cook)", "note": "Drawn by tools/make-chef.swift.", "animations": animations]
 try! JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])

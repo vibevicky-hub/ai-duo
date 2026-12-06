@@ -264,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.toolTip = s.detail
             menu.addItem(it)
         }
-        let meme = NSMenuItem(title: tr("Мем дня: ", "Meme of the day: ") + Jokes.current(), action: nil, keyEquivalent: "")
+        let meme = NSMenuItem(title: tr("Фраза дня: ", "Phrase of the day: ") + Jokes.current(), action: nil, keyEquivalent: "")
         meme.isEnabled = false
         menu.addItem(meme)
         menu.addItem(.separator())
