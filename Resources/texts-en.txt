@@ -4,7 +4,7 @@
 # This file is built into the app: changes reach people with the next version.
 
 [idle]
-# When nothing is going on: the phrase of the day (not memes, just phrases: one per day, then the next one).
+# When nothing is going on: the phrase of the day (one per day, then the next one).
 Do good, don't do bad
 Don't put off till tomorrow what you can skip altogether
 A wolf isn't who's a wolf, but who's a wolf

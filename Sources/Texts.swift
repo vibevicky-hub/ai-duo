@@ -1,6 +1,6 @@
 import Foundation
 
-/// Phrases and memes built into the app: texts.txt (Ukrainian) or texts-en.txt (English).
+/// Phrases built into the app: texts.txt (Ukrainian) or texts-en.txt (English).
 /// They come with each version of the app and can't be edited by the person using it.
 enum Texts {
     private static var cache: [String: [String]] = [:]

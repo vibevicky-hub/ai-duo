@@ -1,6 +1,6 @@
 import Cocoa
 
-/// The app's language: Ukrainian or English (memes, the pets' phrases and the menus).
+/// The app's language: Ukrainian or English (phrases of the day, the pets' phrases and the menus).
 /// By default it follows the Mac's language: Ukrainian on a Ukrainian Mac, English everywhere else.
 enum Lang: String, CaseIterable {
     case auto, uk, en
