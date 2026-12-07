@@ -31,6 +31,9 @@ final class ClaudeWatcher {
         // The app this session reports as its home was seen running. (Inside tmux the home can be
         // a terminal that was closed long ago; such a session must not be taken for a dead one.)
         var hostSeen = false
+        // An ordinary chat in the Claude app that was writing when something else came on screen
+        // (the Code tab, another chat, a minimized window). It is still counted as writing.
+        var away = false
     }
 
     struct OpenTool { var agent: String; var at: Date }
@@ -44,11 +47,32 @@ final class ClaudeWatcher {
     private var doingLabel = SteadyLabel()
 
     static let appId = "com.anthropic.claudefordesktop"
-    private static let chatId = "app-chat"
+    /// Ordinary chats in the Claude app are sessions too, one per chat: "app-chat" followed by the
+    /// chat's address in the app (kept in memory only, to tell chats apart; never written anywhere).
+    private static let chatPrefix = "app-chat"
+    /// A chat that is writing while it can't be seen is counted as writing for at most this long:
+    /// nothing in the app says when it finishes until it is on screen again.
+    private static let unseenLimit: TimeInterval = 10 * 60
+
+    private static func isChat(_ id: String) -> Bool { id.hasPrefix(chatPrefix) }
+    /// The Code tab (Claude Code), whose Stop button belongs to sessions that report through hooks.
+    private static func isCodePage(_ path: String) -> Bool {
+        let first = path.split(separator: "/").first.map(String.init) ?? ""
+        return first == "epitaxy" || first == "code"
+    }
+    /// A page that is one particular chat, as opposed to the "new chat" page or a project page.
+    private static func isChatPage(_ path: String) -> Bool { path.hasPrefix("/chat/") }
+    /// What is on screen, for the troubleshooting file (no addresses).
+    private static func view(_ path: String?) -> String {
+        guard let path else { return "can't tell" }
+        if isCodePage(path) { return "the Code tab" }
+        if isChatPage(path) { return "a chat" }
+        if path == "/" || path.hasPrefix("/new") { return "a new chat" }
+        return "another page"
+    }
     private let axQueue = DispatchQueue(label: "touchpets.ax.claude")
     private var chatScanning = false
     private var lastChatScan = Date.distantPast
-    private var lastChatAnswer = Date()                // when the window last told us anything
 
     func start() {
         poll()
@@ -110,7 +134,7 @@ final class ClaudeWatcher {
         guard Date().timeIntervalSince(lastChatScan) >= 1.5 else { return }
         lastChatScan = Date()
         guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.appId).first else {
-            sessions[Self.chatId] = nil
+            for id in sessions.keys where Self.isChat(id) { sessions[id] = nil }
             return
         }
         guard AXIsProcessTrusted(), !chatScanning else { return }
@@ -124,31 +148,69 @@ final class ClaudeWatcher {
                 guard let self else { return }
                 self.chatScanning = false
                 if let writing = scan.writing {
-                    self.lastChatAnswer = Date()
-                    self.updateChat(writing: writing)
-                } else if self.sessions[Self.chatId]?.mood == .working, Date().timeIntervalSince(self.lastChatAnswer) > 120 {
-                    // The window was minimized or closed while Claude was writing. It is given two
-                    // minutes; after that nobody knows, so nothing is claimed.
-                    Timeline.note("claude chat: working -> gone (its window can't be seen any more)")
-                    self.sessions[Self.chatId] = nil
+                    self.updateChats(writing: writing, page: scan.page)
+                } else if scan.noWindow {
+                    self.markAway(except: nil)            // nothing can be seen (a minimized or closed window)
                 }
-                self.writeDiagnostics("Claude app: running\nAccessibility: allowed\n\(scan.note)\nElements seen: \(scan.visited) in \(String(format: "%.2f", took)) s\n" +
+                let away = self.sessions.values.filter { Self.isChat($0.id) && $0.away }.count
+                self.writeDiagnostics("Claude app: running\nAccessibility: allowed\n\(scan.note)\nOn screen: \(Self.view(scan.page))\n" +
+                    "Chats writing out of sight: \(away)\nElements seen: \(scan.visited) in \(String(format: "%.2f", took)) s\n" +
                     "Writing: \(scan.writing.map { "\($0)" } ?? "can't tell")\nButtons:\n" + scan.labels.joined(separator: "\n"))
             }
         }
     }
 
-    private func updateChat(writing: Bool) {
+    /// What the window shows decides which chat the Stop button belongs to. Chats that are not on
+    /// screen keep what they were doing: switching to the Code tab or to another chat doesn't
+    /// finish an answer that is still being written.
+    private func updateChats(writing: Bool, page: String?) {
+        guard let page else {
+            // The page can't be told (an older app): one chat, as before.
+            markAway(except: Self.chatPrefix)
+            updateChat(id: Self.chatPrefix, writing: writing, pageKnown: false)
+            return
+        }
+        if Self.isCodePage(page) {
+            // The Code tab is on screen. Its Stop button belongs to Claude Code, which reports
+            // through hooks, and every chat is out of sight.
+            markAway(except: nil)
+            return
+        }
+        let id = Self.chatPrefix + page
+        if writing, sessions[id] == nil,
+           let begun = sessions.first(where: { Self.isChat($0.key) && $0.key != id && $0.value.mood == .working
+                                                && !Self.isChatPage(String($0.key.dropFirst(Self.chatPrefix.count))) })?.key {
+            // A chat started on the "new chat" page gets its own address once the answer begins.
+            sessions[id] = sessions[begun]
+            sessions[id]?.id = id
+            sessions[begun] = nil
+        }
+        markAway(except: id)
+        updateChat(id: id, writing: writing, pageKnown: true)
+    }
+
+    /// Chats that were writing and can't be seen now are still counted as writing (see `unseenLimit`).
+    private func markAway(except id: String?) {
+        for (k, s) in sessions where Self.isChat(k) && k != id && s.mood == .working && !s.away {
+            sessions[k]?.away = true
+            Timeline.note("claude chat: out of sight while writing, still counted as working")
+        }
+    }
+
+    private func updateChat(id: String, writing: Bool, pageKnown: Bool) {
         let now = Date()
-        // The Code tab shows a Stop button too while Claude Code works. That session already reports
-        // through hooks, so the window doesn't count it a second time.
-        let codeBusy = sessions.values.contains {
-            $0.id != Self.chatId && $0.host == Self.appId && now.timeIntervalSince($0.updated) < 120
+        // Without the page, a Stop button in the Code tab can't be told from a chat's. While a
+        // Claude Code session in the app is busy (it reports through hooks), the window doesn't
+        // count it a second time.
+        let codeBusy = !pageKnown && sessions.values.contains {
+            !Self.isChat($0.id) && $0.host == Self.appId && now.timeIntervalSince($0.updated) < 120
                 && ($0.mood == .working || $0.mood == .permission || $0.mood == .question)
         }
-        var s = sessions[Self.chatId] ?? Session(id: Self.chatId)
+        var s = sessions[id] ?? Session(id: id)
         s.host = Self.appId
         s.updated = now
+        if s.away { Timeline.note("claude chat: back on screen, \(writing ? "still writing" : "finished meanwhile")") }
+        s.away = false
         if writing && !codeBusy {
             if s.mood != .working {
                 s.mood = .working; s.since = now; s.workStart = now
@@ -166,7 +228,7 @@ final class ClaudeWatcher {
             s.workStart = nil
         }
         // Only a chat that is writing or has just answered shows up; a quiet one isn't a session.
-        sessions[Self.chatId] = s.mood == .idle ? nil : s
+        sessions[id] = s.mood == .idle ? nil : s
     }
 
     /// What the chat watcher sees, for troubleshooting: ~/Library/Application Support/TouchPets/claude-debug.txt
@@ -312,6 +374,10 @@ final class ClaudeWatcher {
             if hostUp && !s.hostSeen { sessions[id]?.hostSeen = true }
             if age > 12 * 3600 {
                 sessions[id] = nil
+            } else if Self.isChat(id), s.mood == .working, s.away, age > Self.unseenLimit {
+                // Out of sight for a long time: nobody knows any more whether it is still writing.
+                Timeline.note("claude chat: working -> gone (out of sight for \(Int(Self.unseenLimit / 60)) min)")
+                sessions[id] = nil
             } else if notice && !s.host.isEmpty && s.host == front && Presence.watched(since: s.since, now) > 8 {
                 Timeline.note("claude session: \(s.failed ? "error" : "done") -> idle (its app is in front, you saw it)")
                 sessions[id]?.mood = .idle            // you're already looking at it
@@ -321,12 +387,12 @@ final class ClaudeWatcher {
                 Timeline.note("claude session: \(s.failed ? "error" : "done") -> idle (shown long enough)")
                 sessions[id]?.mood = .idle
                 sessions[id]?.failed = false
-            } else if busy, id != Self.chatId, age > 5, !s.host.isEmpty, s.hostSeen, !hostUp {
+            } else if busy, !Self.isChat(id), age > 5, !s.host.isEmpty, s.hostSeen, !hostUp {
                 // The app this session lived in (the Claude app, a terminal) has been closed.
                 Timeline.note("claude session: \(s.mood) -> gone (its app was closed)")
                 sessions[id] = nil
                 forgetShownAnswers(except: id, now)
-            } else if busy, id != Self.chatId, age > 3, let end = TurnEnd.at(s.transcript), end.at > s.updated.addingTimeInterval(-1),
+            } else if busy, !Self.isChat(id), age > 3, let end = TurnEnd.at(s.transcript), end.at > s.updated.addingTimeInterval(-1),
                       end.why != .failed || now.timeIntervalSince(end.at) > 20 {
                 // (A plain service error is believed only after 20 quiet seconds: Claude Code often
                 // carries on by itself after one. A usage limit and your own stop are final.)
@@ -418,7 +484,7 @@ final class ClaudeWatcher {
             }
             st.dots = Int(now.timeIntervalSince1970 * 2.5) % 4
             let toolFresh = top.toolEndedAt.map { now.timeIntervalSince($0) < 8 } ?? true
-            var sub = doingLabel.update(Words.doing(toolFresh ? top.tool : ""))
+            var sub = doingLabel.update(Words.doing(top.away ? "ChatReplyAway" : toolFresh ? top.tool : ""))
             if let start = top.workStart { sub += " · " + Words.duration(now.timeIntervalSince(start)) }
             if count > 1 { sub += tr(" · сесій: \(count)", " · sessions: \(count)") }
             st.sub = sub

@@ -55,7 +55,7 @@ func render(scale: CGFloat) -> Data? {
 
     let note = NSFont.systemFont(ofSize: 11)
     let soft = plum.withAlphaComponent(0.62)
-    centred("Не відкривається? «Системні параметри» → «Конфіденційність і безпека» → «Усе одно відкрити»",
+    centred("Не відкривається? «Системні параметри» → «Приватність і безпека» → «Все одно відкрити»",
             font: note, color: soft, fromTop: 352)
     centred("Won't open? System Settings → Privacy & Security → Open Anyway", font: note, color: soft, fromTop: 369)
     NSGraphicsContext.restoreGraphicsState()

@@ -13,6 +13,12 @@ enum StopButton {
         var visited = 0
         var labels: [String] = []
         var note = ""          // what was looked at and why it couldn't tell, for the troubleshooting files
+        /// The address (path only) of the web page the message box sits in. The Claude app is one
+        /// web page whose address says what is on screen: a chat, the Code tab, a new chat. It
+        /// tells chats apart; it is kept in memory only and never written anywhere.
+        var page: String?
+        /// No open window at all (closed, or minimized to the Dock): nothing can be seen.
+        var noWindow = false
     }
 
     private static let lock = NSLock()
@@ -41,7 +47,7 @@ enum StopButton {
         guard !open.isEmpty else {
             // Nothing to look at: a minimized window shows nothing, and a closed one isn't there.
             lock.lock(); boxes[pid] = nil; lock.unlock()
-            return Scan(writing: nil, note: seen + "\nno open window to look at")
+            return Scan(writing: nil, note: seen + "\nno open window to look at", noWindow: true)
         }
 
         // 1. A quick look at the message boxes found last time: a few dozen elements instead of the
@@ -56,10 +62,11 @@ enum StopButton {
                 visited += r.visited
                 slow = slow || r.timedOut
                 for l in r.labels where !labels.contains(l) { labels.append(l) }
-                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + "\nfound: by the message box (\(why))") }
+                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + "\nfound: by the message box (\(why))", page: Self.pageAddress(of: box)) }
             }
             if alive == known.count && !slow {
-                return Scan(writing: false, visited: visited, labels: labels, note: seen + "\n\(why): no Stop button by the message box")
+                return Scan(writing: false, visited: visited, labels: labels, note: seen + "\n\(why): no Stop button by the message box",
+                            page: known.first.flatMap(Self.pageAddress(of:)))
             }
             return nil
         }
@@ -107,20 +114,22 @@ enum StopButton {
                 visited += r.visited
                 slow = slow || r.timedOut
                 for l in r.labels where !labels.contains(l) { labels.append(l) }
-                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + boxNote + "\nfound: by the message box") }
+                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + boxNote + "\nfound: by the message box", page: Self.pageAddress(of: box)) }
             }
             if slow { return Scan(writing: nil, visited: visited, labels: labels, note: seen + boxNote + "\nthe app was too slow to answer") }
-            return Scan(writing: false, visited: visited, labels: labels, note: seen + boxNote + "\nfull look: no Stop button by the message box")
+            return Scan(writing: false, visited: visited, labels: labels, note: seen + boxNote + "\nfull look: no Stop button by the message box",
+                        page: Self.pageAddress(of: found[0]))
         }
         // No message box anywhere (an app built differently): any button in the window whose name is
         // plainly "Stop …" counts. Other buttons' names are not kept: they may be the names of chats.
-        if page.stop { return Scan(writing: true, visited: visited, labels: page.stopLabels, note: seen + "\nmessage boxes: 0\nfound: in the window") }
+        let pagePath = page.webArea.flatMap(Self.address(of:))
+        if page.stop { return Scan(writing: true, visited: visited, labels: page.stopLabels, note: seen + "\nmessage boxes: 0\nfound: in the window", page: pagePath) }
         if page.timedOut { return Scan(writing: nil, visited: visited, note: seen + "\nmessage boxes: 0\nthe app was too slow to answer") }
         if !page.sawPage && page.visited < 40 {
             // Only the window frame came back: its contents aren't readable (yet), so this says nothing.
             return Scan(writing: nil, visited: visited, note: seen + "\nthe window's contents aren't readable")
         }
-        return Scan(writing: false, visited: visited, note: seen + "\nmessage boxes: 0\nfull look: no Stop button (\(page.buttons) buttons in the window)")
+        return Scan(writing: false, visited: visited, note: seen + "\nmessage boxes: 0\nfull look: no Stop button (\(page.buttons) buttons in the window)", page: pagePath)
     }
 
     /// The app's windows: the usual list plus its main and focused window. (The usual list only has
@@ -152,6 +161,7 @@ enum StopButton {
 
     private struct Page {
         var textAreas: [AXUIElement] = []
+        var webArea: AXUIElement?
         var stop = false, stopLabels: [String] = [], buttons = 0
         var visited = 0, sawPage = false, timedOut = false
     }
@@ -167,7 +177,7 @@ enum StopButton {
             let el = queue[head]
             head += 1
             let role = string(el, kAXRoleAttribute)
-            if role == "AXWebArea" { p.sawPage = true }
+            if role == "AXWebArea" { p.sawPage = true; if p.webArea == nil { p.webArea = el } }
             if role == kAXTextAreaRole { p.textAreas.append(el) }
             if role == kAXButtonRole {
                 p.buttons += 1
@@ -249,6 +259,30 @@ enum StopButton {
         var mini: CFTypeRef?
         AXUIElementCopyAttributeValue(w as! AXUIElement, kAXMinimizedAttribute as CFString, &mini)
         return (mini as? Bool) != true
+    }
+
+    // MARK: - Which page
+
+    /// The address of the web page an element sits in (path only, like "/chat/…" or "/epitaxy/…").
+    private static func pageAddress(of el: AXUIElement) -> String? {
+        var current = el
+        for _ in 0..<60 {
+            if string(current, kAXRoleAttribute) == "AXWebArea" { return address(of: current) }
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(current, kAXParentAttribute as CFString, &parent) == .success,
+                  let p = parent, CFGetTypeID(p) == AXUIElementGetTypeID() else { return nil }
+            current = p as! AXUIElement
+        }
+        return nil
+    }
+
+    private static func address(of webArea: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(webArea, "AXURL" as CFString, &value) == .success, let value else { return nil }
+        let text: String?
+        if CFGetTypeID(value) == CFURLGetTypeID() { text = (value as! URL).absoluteString } else { text = value as? String }
+        guard let text, let url = URL(string: text) else { return nil }
+        return url.path.isEmpty ? "/" : url.path
     }
 
     // MARK: - Is this the Stop button?

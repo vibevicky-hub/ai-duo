@@ -30,6 +30,8 @@ final class ChatGPTWatcher {
         var failed = false                // the turn ended with an error (a limit, the network), not with an answer
         var dropped = false               // given up on as dead; if it writes again after all, it comes back
         var autoReview = false            // its permission questions go to the app's automatic reviewer, not to you
+        // The app window only:
+        var away = false                  // the chat being written isn't the one on screen
 
         var isBusy: Bool { !failed && (mood == .working || mood == .question || mood == .permission) }
         /// Something you are being told about (an answer, an error) that goes away once you've seen it.
@@ -62,7 +64,7 @@ final class ChatGPTWatcher {
         ) { [weak self] note in
             guard let quit = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                   let id = quit.bundleIdentifier else { return }
-            if ChatGPTWatcher.appIds.contains(id) { self?.app = nil }
+            if ChatGPTWatcher.appIds.contains(id) { self?.app = nil; self?.forgetChats() }
         }
     }
 
@@ -82,8 +84,22 @@ final class ChatGPTWatcher {
     private var lastWindowAnswer = Date()         // the last time the window could be read at all
     private var windowNote = ""
 
+    // The chats in the window. The app keeps several chats going at once and you can switch between
+    // them while one is being written, so the Stop button going away isn't enough to say "done":
+    // the list of chats at the side says which ones are still being written (ChatList). Chats are told
+    // apart by a number made from the window title; the title itself isn't kept, nothing is written down.
+    private var writingChat: Int?                 // the chat last seen with its Stop button
+    private var runningList: ChatList.Marks?      // the chat list as last seen with a chat being written in it
+    private var lastRunning = 0                   // chats being written at the last look
+    private var awaySince: Date?
+    private static let unseenLimit: TimeInterval = 10 * 60
+
+    private func forgetChats() {
+        writingChat = nil; runningList = nil; lastRunning = 0; awaySince = nil
+    }
+
     private func pollApp() {
-        guard let running = runningApp else { app = nil; writeDiagnostics("ChatGPT app: not running"); return }
+        guard let running = runningApp else { app = nil; forgetChats(); writeDiagnostics("ChatGPT app: not running"); return }
         if app == nil { app = Source(mood: .idle, since: Date(), seen: Date(), focused: false, text: "") }
         let bundle = running.bundleIdentifier ?? "?"
         guard accessibilityAllowed else {
@@ -107,12 +123,17 @@ final class ChatGPTWatcher {
                 let again = StopButton.scan(pid: pid)
                 if again.writing != false { scan = again }
             }
+            let marks = ChatList.marks(pid: pid)
+            let chat = ChatList.chatOnScreen(pid: pid)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.scanning = false
-                self.updateApp(writing: scan.writing, frontmost: frontmost)
+                self.updateApp(writing: scan.writing, frontmost: frontmost, marks: marks, chat: chat)
+                let list = marks.map { "\($0.rows) chats, being written: \($0.running), unread: \($0.unread)" } ?? "not found"
+                let onScreen = chat == nil ? "can't tell" : self.writingChat == nil ? "a chat" : chat == self.writingChat ? "the chat last seen writing" : "another chat"
                 self.windowNote = "ChatGPT app: running (\(bundle))\nAccessibility: allowed\n\(scan.note)\n"
-                    + "Elements seen: \(scan.visited) in \(String(format: "%.2f", took)) s\nWriting: \(scan.writing.map { "\($0)" } ?? "can't tell")\nButtons:\n"
+                    + "Elements seen: \(scan.visited) in \(String(format: "%.2f", took)) s\nWriting: \(scan.writing.map { "\($0)" } ?? "can't tell")\n"
+                    + "List of chats: \(list)\nOn screen: \(onScreen)\(self.app?.away == true ? " (the chat being written is out of sight)" : "")\nButtons:\n"
                     + scan.labels.joined(separator: "\n")
                 self.writeDiagnostics(self.windowNote)
             }
@@ -127,45 +148,100 @@ final class ChatGPTWatcher {
         codex.values.contains { $0.desktop && ($0.isBusy || $0.turnOpen) } || Date().timeIntervalSince(lastCodexChange) < 6
     }
 
-    private func updateApp(writing: Bool?, frontmost: Bool) {
+    private func updateApp(writing: Bool?, frontmost: Bool, marks: ChatList.Marks?, chat: Int?) {
         let now = Date()
         var s = app ?? Source(mood: .idle, since: now, seen: now, focused: frontmost, text: "")
         s.seen = now
         s.focused = frontmost
-        let before = s.mood
-        guard let writing else {
-            // The window can't be read right now (minimized, closed, on another desktop). An answer
-            // that was being written is given two minutes; after that nobody knows, so say nothing.
-            if s.mood == .working, now.timeIntervalSince(lastWindowAnswer) > 120 { s.mood = .idle }
+        let before = s.mood, wasAway = s.away
+        var why = ""
+        let running = marks?.running ?? 0
+        let newRunning = running > lastRunning             // a chat started being written since the last look
+        lastRunning = running
+        defer {
+            if !s.away { awaySince = nil } else if awaySince == nil { awaySince = now }
             app = s
-            if s.mood != before { Timeline.note("chatgpt window: \(before) -> \(s.mood) (the window can't be seen)") }
+            if s.mood != before || s.away != wasAway {
+                Timeline.note("chatgpt window: \(before) -> \(s.mood)" + (s.away ? ", out of sight" : "") + (why.isEmpty ? "" : " (\(why))"))
+            }
+        }
+        if writing != nil { lastWindowAnswer = now }
+        if running > 0 { runningList = marks }
+
+        func startWorking(away: Bool) {
+            s = Source(mood: .working, since: now, seen: now, focused: frontmost,
+                       text: Texts.next("chatgpt_working", fallback: tr("ChatGPT пише", "ChatGPT is writing")))
+            setAway(away)
+            clearNotices()                                // a new question: the old answer is seen
+        }
+        func setAway(_ away: Bool) {
+            s.away = away
+            s.activity = away ? Words.doing("ChatReplyAway") : ""
+        }
+        func finish() {
+            let started = s.since
+            s = Source(mood: .done, since: now, seen: now, focused: frontmost,
+                       text: Texts.next("chatgpt_done", fallback: tr("ChatGPT відповів. Твоя черга", "ChatGPT answered. Your turn")))
+            s.took = now.timeIntervalSince(started)
+            runningList = nil
+        }
+
+        if writing == true {
+            // The Stop button is on screen: the chat on screen is being written.
+            writingChat = chat
+            if codexOwnsTheWindow {
+                if s.mood == .working { s.mood = .idle; setAway(false) }
+            } else if s.mood != .working {
+                startWorking(away: false)
+            } else if s.away {
+                setAway(false); why = "back on screen, still writing"
+            }
             return
         }
-        lastWindowAnswer = now
-        if writing {
-            if codexOwnsTheWindow {
-                if s.mood == .working { s.mood = .idle }
-            } else if s.mood != .working {
-                s = Source(mood: .working, since: now, seen: now, focused: frontmost,
-                           text: Texts.next("chatgpt_working", fallback: tr("ChatGPT пише", "ChatGPT is writing")))
-                clearNotices()                                // a new question: the old answer is seen
+
+        guard s.mood == .working else {
+            // A chat started being written without its Stop button being seen (sent, then another
+            // chat opened at once; or the window is minimized).
+            if newRunning && !codexOwnsTheWindow {
+                startWorking(away: true); why = "a chat in the list is being written"
+            } else if s.mood == .done, (frontmost && Presence.watched(since: s.since, now) > 8) || Presence.present(since: s.since, now) > 15 * 60 {
+                s.mood = .idle   // you are looking at it already (or it was long ago)
             }
-        } else if s.mood == .working {
-            // (A conversation whose log has just said "done" was that same answer, whoever started
-            // it: it isn't announced a second time.)
-            if codexOwnsTheWindow || now.timeIntervalSince(lastCodexDone) < 15 {
-                s.mood = .idle
-            } else {
-                let started = s.since
-                s = Source(mood: .done, since: now, seen: now, focused: frontmost,
-                           text: Texts.next("chatgpt_done", fallback: tr("ChatGPT відповів. Твоя черга", "ChatGPT answered. Your turn")))
-                s.took = now.timeIntervalSince(started)
-            }
-        } else if s.mood == .done, (frontmost && Presence.watched(since: s.since, now) > 8) || Presence.present(since: s.since, now) > 15 * 60 {
-            s.mood = .idle   // you are looking at it already (or it was long ago)
+            return
         }
-        app = s
-        if s.mood != before { Timeline.note("chatgpt window: \(before) -> \(s.mood)") }
+
+        // Working, and no Stop button on screen (another chat is open, or it has finished), or no
+        // window to look at (minimized, closed).
+        // (A conversation whose log has just said "done" was that same answer, whoever started it:
+        // it isn't announced a second time.)
+        if codexOwnsTheWindow || now.timeIntervalSince(lastCodexDone) < 15 {
+            s.mood = .idle; setAway(false); return
+        }
+        let sameChat = writing == false && chat != nil && chat == writingChat
+        if running > 0 {
+            // A chat in the list is still being written: whatever is on screen, it isn't done.
+            if writing == nil, now.timeIntervalSince(lastWindowAnswer) > Self.unseenLimit {
+                s.mood = .idle; setAway(false); why = "window out of sight for 10 min"; return
+            }
+            if s.away == sameChat { setAway(!sameChat); why = sameChat ? "back on screen, still writing" : "another chat on screen, still writing" }
+            return
+        }
+        // Nothing in the list is being written now.
+        let finishedInList = marks != nil && runningList.map { $0.list == marks!.list } == true
+        if sameChat || finishedInList {
+            finish()                                      // the chat is on screen without its Stop button, or its mark went away
+            why = sameChat ? "the Stop button went away" : "its mark in the list of chats went away"
+        } else if writing == false && chat == nil && marks == nil {
+            finish()                                      // nothing else to go by: as before, the Stop button going away is "done"
+        } else if writing == nil {
+            // The window can't be read right now (minimized, closed, on another desktop). An answer
+            // that was being written is given two minutes; after that nobody knows, so say nothing.
+            if now.timeIntervalSince(lastWindowAnswer) > 120 { s.mood = .idle; setAway(false) }
+        } else if !s.away {
+            setAway(true); why = "another chat on screen, can't tell yet"
+        } else if let since = awaySince, now.timeIntervalSince(since) > Self.unseenLimit {
+            s.mood = .idle; setAway(false); why = "out of sight for 10 min, nobody knows"
+        }
     }
 
     /// The answers and errors you've been told about are seen now.
