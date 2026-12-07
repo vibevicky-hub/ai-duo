@@ -12,16 +12,28 @@ APP="build/AI Duo.app"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
 
 # 1. Disk image: the app plus a shortcut to Applications, so installing is one drag.
-STAGE="build/dmg"
 DMG="build/AI-Duo-$VERSION.dmg"
-rm -rf "$STAGE" "$DMG"
-mkdir -p "$STAGE"
-cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-cp packaging/dmg-readme.txt "$STAGE/Якщо не відкривається · If it won't open.txt"
-cp LICENSE "$STAGE/LICENSE.txt"
-hdiutil create -quiet -volname "AI Duo" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
-rm -rf "$STAGE"
+rm -f "$DMG"
+if python3 -c "import dmgbuild" 2>/dev/null; then
+  # The classic window: AI Duo on the left, an arrow, Applications on the right
+  # (packaging/dmg-settings.py; the picture comes from tools/make-dmg-background.swift).
+  # dmgbuild is installed once with:  pip3 install --user dmgbuild
+  python3 -m dmgbuild -s packaging/dmg-settings.py \
+    -D app="$APP" -D license=LICENSE -D icon=Resources/AppIcon.icns \
+    -D background=packaging/dmg-background.png "AI Duo" "$DMG"
+else
+  # Without dmgbuild: a plain window with the same things in it.
+  echo "dmgbuild not found, making a plain disk image (pip3 install --user dmgbuild for the arranged window)"
+  STAGE="build/dmg"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Applications"
+  cp packaging/dmg-readme.txt "$STAGE/Якщо не відкривається · If it won't open.txt"
+  cp LICENSE "$STAGE/LICENSE.txt"
+  hdiutil create -quiet -volname "AI Duo" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+  rm -rf "$STAGE"
+fi
 
 # 2. Source code archive for Homebrew (everything needed to build, nothing built).
 SRC="ai-duo-$VERSION"
