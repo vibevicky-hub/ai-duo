@@ -55,6 +55,42 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-setup"), i + 1 < Comma
     exit(0)
 }
 
+// Developer helper: draws the update question into update-alert.png and the menu bar icon with
+// its "update ready" arrow on a light and a dark menu bar into update-menubar.png.
+if let i = CommandLine.arguments.firstIndex(of: "--render-update"), i + 1 < CommandLine.arguments.count {
+    _ = NSApplication.shared
+    let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+    let alert = Updater.question(version: "0.2.9", current: "0.2.8", way: .diskImage)
+    alert.icon = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)     // as in the running app
+    alert.layout()
+    if let view = alert.window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("update-alert.png"))
+    }
+    let w: CGFloat = 260, h: CGFloat = 24, gap: CGFloat = 8
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(w * 2), pixelsHigh: Int((h * 2 + gap) * 2), bitsPerSample: 8,
+                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    rep.size = NSSize(width: w, height: h * 2 + gap)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    for (row, dark) in [false, true].enumerated() {
+        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            let y = row == 0 ? h + gap : 0
+            (dark ? NSColor(white: 0.14, alpha: 1) : NSColor(white: 0.95, alpha: 1)).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: y, width: w, height: h), xRadius: 6, yRadius: 6).fill()
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.menuBarFont(ofSize: 0), .foregroundColor: NSColor.labelColor]
+            let clock = NSAttributedString(string: tr("Пн 7 груд.  12:40", "Mon Dec 7  12:40 PM"), attributes: attrs)
+            let cx = w - 12 - clock.size().width
+            clock.draw(at: NSPoint(x: cx, y: y + (h - clock.size().height) / 2))
+            let icon = Brand.withUpdateBadge(Brand.menuBar())
+            icon.draw(in: NSRect(x: cx - 18 - icon.size.width, y: y + (h - icon.size.height) / 2, width: icon.size.width, height: icon.size.height))
+        }
+    }
+    NSGraphicsContext.restoreGraphicsState()
+    try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("update-menubar.png"))
+    exit(0)
+}
+
 // Developer helper: draws the Touch Bar strip in the main states into floating.png, with real
 // phrases in the app's language (add "-language en" or "-language uk" to pick one).
 if let i = CommandLine.arguments.firstIndex(of: "--render-floating"), i + 1 < CommandLine.arguments.count {
@@ -173,15 +209,18 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-readme"), i + 1 < Comm
     try? menubar.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("menubar-\(lang).png"))
 
     // 2. The menu, with "When to show" open.
-    enum Row { case pet(Pet, Mood, String), dim(String), sep, item(String), sub(String), open(String) }
-    let rows: [Row] = [
+    enum Row { case pet(Pet, Mood, String), dim(String), sep, item(String), sub(String), open(String), update(String) }
+    // "-renderUpdate 0.2.9" adds the update offer at the top (for previews, not for the README).
+    let updateTo = UserDefaults.standard.string(forKey: "renderUpdate")
+    let rows: [Row] = (updateTo.map { [Row.update(tr("Оновити AI Duo до \($0)", "Update AI Duo to \($0)")), .sep] } ?? []) + [
         .pet(.claude, .working, "Claude: " + pick("claude_working", 0)),
         .pet(.chatgpt, .working, "ChatGPT: " + pick("chatgpt_working", 1)),
         .dim(tr("Фраза дня: ", "Phrase of the day: ") + pick("idle", 0)), .sep,
         .sub(tr("Де показувати", "Where to show")), .open(tr("Коли показувати", "When to show")),
         .sub(tr("Звуки", "Sounds")), .sub("Мова · Language"), .item(tr("Запускати разом із Mac", "Open at login")),
         .item(tr("Сховати з Touch Bar", "Hide from Touch Bar")), .sep,
-        .sub(tr("Підключення", "Connections")), .item(tr("Показати, як це працює", "Show how it works")), .sep,
+        .sub(tr("Підключення", "Connections")), .item(tr("Показати, як це працює", "Show how it works")),
+        .item(tr("Перевірити оновлення", "Check for updates")), .sep,
         .item(tr("Вийти з AI Duo", "Quit AI Duo")),
     ]
     let options = ShowPolicy.allCases.map { $0.title }
@@ -232,6 +271,12 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-readme"), i + 1 < Comm
                 label(s, text, x: textX, rowY: y)
             case let .dim(s):
                 label(s, dimText, x: textX, rowY: y)
+            case let .update(s):
+                if let a = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)?
+                    .withSymbolConfiguration(.init(pointSize: 14, weight: .regular)), let blue = symbol("arrow.down.circle.fill", .systemBlue, 14) {
+                    blue.draw(in: NSRect(x: main.minX + 12, y: y + (rowH - a.size.height) / 2, width: a.size.width, height: a.size.height))
+                }
+                label(s, text, x: textX, rowY: y)
             case let .item(s):
                 label(s, text, x: textX, rowY: y)
             case let .sub(s), let .open(s):

@@ -93,6 +93,15 @@ where you switch AI Duo on.
 (if you didn't do it at first launch). Then you no longer need the Terminal command.
 You can turn it off there too, or in System Settings → General → Login Items.
 
+**Updates.** Every few hours AI Duo checks GitHub for a new version. When there is one, a small blue
+arrow appears next to the AI Duo icon in the menu bar, and the menu starts with **"Update AI Duo to …"**.
+One click: AI Duo downloads the new version, checks that it really comes from here and is signed
+the same way as yours, and restarts. Your settings and connections stay.
+If you installed it with Homebrew, the same button runs the Homebrew update for you (Homebrew builds
+the new version, a few minutes). To check right away: **"Check for updates"** in the menu.
+This works from version 0.2.9 on. To get there from 0.2.8 or older, update once the usual way
+(download the new `.dmg`, or `brew upgrade ai-duo`).
+
 **Build it yourself** (needs the Xcode Command Line Tools: `xcode-select --install`):
 
 ```bash
@@ -133,7 +142,8 @@ below in one window. Later you can change it in its menu → **"Connections"**:
   for the Stop button, which is visible while an answer is being written. It doesn't read the chats.
   The window can be hidden behind others, but not minimized to the Dock: macOS shows nothing from a minimized window.
 
-AI Duo sends nothing to the internet and opens no network ports.
+AI Duo sends nothing about you to the internet and opens no network ports. The only thing it asks
+online is which version of AI Duo on GitHub is the newest.
 
 ### If a hero shows the wrong thing
 
@@ -315,6 +325,15 @@ Codex (якщо він є на цьому Mac), дозвіл «Доступні�
 (якщо цього не зроблено при першому запуску). Тоді команда в Терміналі більше не потрібна.
 Вимкнути можна там само або в «Системні параметри» → «Загальні» → «Елементи входу».
 
+**Оновлення.** Раз на кілька годин AI Duo перевіряє на GitHub, чи вийшла нова версія. Коли вийшла,
+біля значка AI Duo в рядку меню з'являється маленька синя стрілка, а меню починається з
+**«Оновити AI Duo до …»**. Один клік: AI Duo завантажить нову версію, перевірить, що вона справді
+звідси й підписана так само, як твоя, і перезапуститься. Налаштування й підключення залишаться.
+Якщо AI Duo встановлено через Homebrew, та сама кнопка сама запустить оновлення в Homebrew (він збере
+нову версію, це кілька хвилин). Перевірити одразу можна пунктом **«Перевірити оновлення»** в меню.
+Так працює починаючи з версії 0.2.9. Щоб перейти на неї з 0.2.8 чи старішої, онови один раз звичайним
+способом (завантаж новий `.dmg` або `brew upgrade ai-duo`).
+
 **Зібрати самостійно** (потрібні Xcode Command Line Tools: `xcode-select --install`):
 
 ```bash
@@ -355,7 +374,8 @@ AI Duo живе в рядку меню (значок із двома голів�
   кнопку «Зупинити», яка видна, поки пишеться відповідь. Текст чатів вона не читає.
   Вікно можна ховати за іншими, але не згортати в Dock: зі згорнутого вікна macOS нічого не показує.
 
-AI Duo нічого не надсилає в інтернет і не відкриває жодних мережевих портів.
+AI Duo нічого не надсилає про тебе в інтернет і не відкриває жодних мережевих портів. Єдине, що він
+питає в мережі, це яка версія AI Duo на GitHub найновіша.
 
 ### Якщо герой показує не те
 

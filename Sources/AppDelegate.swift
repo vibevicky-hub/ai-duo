@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyDisplayMode()
         claude.start()
         chatgpt.start()
+        Updater.shared.start()
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -182,14 +183,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default:
             break
         }
+        let picture: NSImage
         if activeMode == .menubar && !autoHidden {
-            statusItem.button?.image = menuBarPets(c, g)
+            picture = menuBarPets(c, g)
             let urgent = [c, g].first { $0.mood == .permission || $0.mood == .question }
             let title = urgent.map { " " + String($0.text.prefix(28)) } ?? ""
             if statusItem.button?.title != title { statusItem.button?.title = title }
         } else {
-            statusItem.button?.image = Brand.menuBar(alert: attention)
+            picture = Brand.menuBar(alert: attention)
         }
+        statusItem.button?.image = Updater.shared.available != nil ? Brand.withUpdateBadge(picture) : picture
     }
 
     // MARK: - Staying out of the way
@@ -255,6 +258,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return it
         }
 
+        // A new version, first of all.
+        let updater = Updater.shared
+        if let busy = updater.busy {
+            let it = item(busy, nil)
+            it.isEnabled = false
+            menu.addItem(it)
+            menu.addItem(.separator())
+        } else if let r = updater.available {
+            let it = item(tr("Оновити AI Duo до \(r.version)", "Update AI Duo to \(r.version)"), #selector(offerUpdate))
+            if let arrow = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil) {
+                if #available(macOS 12.0, *) {
+                    it.image = arrow.withSymbolConfiguration(.init(paletteColors: [.white, .systemBlue])) ?? arrow
+                } else {
+                    it.image = arrow
+                }
+            }
+            menu.addItem(it)
+            menu.addItem(.separator())
+        }
+
         // What the two are up to.
         let c = claude.status, g = chatgpt.status
         for (pet, s, action) in [(Pet.claude, c, #selector(openClaude)), (.chatgpt, g, #selector(openChatGPT))] {
@@ -308,11 +331,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                  #selector(askAccessibility)),
         ]))
         menu.addItem(item(demo == nil ? tr("Показати, як це працює", "Show how it works") : tr("Демо триває…", "Demo running…"), demo == nil ? #selector(startDemo) : nil))
+        menu.addItem(item(tr("Перевірити оновлення", "Check for updates"), updater.busy == nil ? #selector(checkForUpdates) : nil))
         menu.addItem(.separator())
         menu.addItem(item(tr("Вийти з AI Duo", "Quit AI Duo"), #selector(quit)))
     }
 
     @objc private func toggleBar() { bar.toggle() }
+    @objc private func offerUpdate() { Updater.shared.offer() }
+    @objc private func checkForUpdates() { Updater.shared.checkByHand() }
     @objc private func chooseLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let l = Lang(rawValue: raw) else { return }
         Lang.choice = l
