@@ -9,6 +9,8 @@
 
 <p align="center"><b>Claude і ChatGPT поруч</b> · Claude and ChatGPT, side by side</p>
 
+<p align="center"><a href="#what-it-is">English</a> · <a href="#що-це">Українською</a></p>
+
 <p align="center"><img src="docs/touchbar-en.gif" alt="AI Duo on the Touch Bar: Claude and ChatGPT working, asking for you, done" width="720"></p>
 
 ## What it is
@@ -20,8 +22,19 @@ When one of them needs you (a question, a permission), it pings you and grabs yo
 So you don't have to sit in the chat and watch what's happening. Do your own thing, even watch
 a movie: they'll let you know when you're needed and when the work is done.
 
-They live on the Touch Bar, under the notch or in the menu bar next to the clock.
-The app speaks English or Ukrainian, following your Mac.
+- **Claude** (chats in the Claude app, its Code tab and Claude Code in Terminal): an orange pixel builder;
+- **ChatGPT** (the ChatGPT app and its Codex tasks): a blue chef in a toque ("let him cook").
+
+What they show:
+
+| State | What's going on |
+|---|---|
+| resting | nothing is going on, the phrase of the day is shown |
+| working | Claude builds a tower brick by brick, the ChatGPT chef stirs his pot; next to them you see what exactly is being done and for how long |
+| waiting for you | a question or a permission: Claude shrugs with a "?", the chef tosses a stick with a "?" |
+| done | Claude dances and plants a flag, the chef lifts the lid off his pot and there's a roast turkey inside |
+
+Click a hero to open its app. Press and hold for details.
 
 <p align="center"><img src="docs/menubar-en.png" alt="The two heroes in the menu bar next to the clock" width="420">
 &nbsp;&nbsp;<img src="docs/menu-en.png" alt="The AI Duo menu" width="300"></p>
@@ -29,6 +42,194 @@ The app speaks English or Ukrainian, following your Mac.
 AI Duo is an independent fan project. It is **not affiliated with, endorsed by or sponsored
 by Anthropic or OpenAI**. "Claude" and "ChatGPT" are trademarks of their owners and are used here
 only to say which app each hero is watching.
+
+### Where the heroes live
+
+The app picks the place itself; you can change it in the AI Duo menu → "Where to show":
+
+1. **Touch Bar** (MacBook Pro 2016-2022);
+2. **under the notch** (MacBooks with a camera notch): a small tag right below the notch, the menu bar stays free;
+   the text drops down only when you hover over it;
+3. **in the menu bar** next to the clock, on any Mac.
+
+## Installation
+
+Requires macOS 11 or later.
+
+**Easiest: download.** On the [Releases](https://github.com/vibevicky-hub/ai-duo/releases/latest) page
+download `AI-Duo-….dmg`, open it and drag AI Duo into Applications.
+First launch: macOS will say it can't verify the app (AI Duo is an independent project and Apple
+hasn't checked it). Then go to System Settings → Privacy & Security → "Open Anyway". Only once.
+This file is built for Macs with Apple silicon (M1 and later). On an Intel Mac, install with Homebrew.
+
+**With Homebrew (no such warning):**
+
+```bash
+brew install vibevicky-hub/tap/ai-duo
+```
+
+```bash
+ai-duo
+```
+
+Homebrew builds the app right on your Mac (about a minute), so macOS doesn't block it.
+
+If a new Terminal window can't find the command (`command not found: ai-duo`), Homebrew itself
+isn't in the list of places where Terminal looks for commands. Homebrew asks you to add it at the end
+of its installation, and that step is easy to miss. On a Mac with Apple silicon one line fixes it
+(open a new Terminal window afterwards); an Intel Mac doesn't need it:
+
+```bash
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+```
+
+**First launch.** AI Duo asks for everything it needs in one window: connect Claude, connect
+Codex (if it's on this Mac), the Accessibility permission for regular chats, and opening at login.
+Untick what you don't need.
+macOS lets you turn on Accessibility only by hand, so the app opens the right settings page,
+where you switch AI Duo on.
+
+**To have AI Duo start by itself after a restart:** AI Duo menu → **"Open at login"**
+(if you didn't do it at first launch). Then you no longer need the Terminal command.
+You can turn it off there too, or in System Settings → General → Login Items.
+
+**Build it yourself** (needs the Xcode Command Line Tools: `xcode-select --install`):
+
+```bash
+./build.sh && open "build/AI Duo.app"
+```
+
+### Connections
+
+AI Duo lives in the menu bar (an icon with two little heads). At first launch it offers everything
+below in one window. Later you can change it in its menu → **"Connections"**:
+
+- **"Connect Claude…"**: for Claude Code (the Code tab in the Claude app, and Terminal).
+  Adds a small script to `~/.claude/settings.json` (a copy is kept next to it as
+  `settings.json.touchpets-backup`). Open Claude Code sessions need a restart.
+- **ChatGPT**: Codex tasks in the ChatGPT app (the new one, built on Codex) are written to the log `~/.codex/sessions`.
+  The app sees them by itself, with no permissions (it reads only event names, never the conversation text).
+  Regular ChatGPT chats don't go into this log: for them you need the last item.
+- **"Connect Codex…"**: so the chef shows when Codex has stopped and is waiting for your permission
+  (Codex doesn't write that to its log, so without this the chef shows "working" at such moments).
+  Adds a small script to `~/.codex/hooks.json` (a copy is kept next to it as `hooks.json.touchpets-backup`).
+  The script passes on only which conversation is waiting. It doesn't read what Codex wants to run.
+  Codex runs a new script only after you approve it. In the ChatGPT app open the menu
+  ChatGPT → Settings… → Coding → Hooks, click the "User config" row and then "Trust" next to the hook
+  (if you expand it, the "Command" field shows `codex-hook.sh`).
+  If the page says "No hooks found": ChatGPT shows hooks only when at least one folder is open in it,
+  so choose File → Open Folder…, pick any folder (a new empty one is fine; ChatGPT may ask whether
+  to trust it) and open the Hooks page again. Codex in Terminal asks about it by itself when it starts.
+  Until this is done, the AI Duo menu says "Codex: approve it in ChatGPT…".
+  On the same page there is a switch to the right of the hook. If it is off, Codex doesn't run the script,
+  even an approved one; then the AI Duo menu says "Codex: switched off in ChatGPT…" and tells you how to turn it on.
+  The chef shows "?" only when you are the one being asked: in ChatGPT that's the "Ask for approval" mode
+  (the button under the message box). In the "Approve for me" mode ChatGPT doesn't ask you: its automatic
+  reviewer checks the actions, so the chef shows "working" all that time.
+  After your "yes" the chef keeps the "?" until the approved command finishes: Codex doesn't record
+  the moment you answer anywhere.
+- **"Watch regular Claude and ChatGPT chats…"**: for regular chats in both apps.
+  Needs the Accessibility permission (Privacy & Security → Accessibility): next to the message box the app looks
+  for the Stop button, which is visible while an answer is being written. It doesn't read the chats.
+  The window can be hidden behind others, but not minimized to the Dock: macOS shows nothing from a minimized window.
+
+AI Duo sends nothing to the internet and opens no network ports.
+
+### If a hero shows the wrong thing
+
+The folder `~/Library/Application Support/TouchPets` has three small files with no conversation text:
+
+- `timeline.txt`: a diary of what changed and when (for example, "working → done");
+- `chatgpt-debug.txt` and `claude-debug.txt`: what the app sees right now.
+
+You can attach them to a bug report.
+
+### New release (for the author)
+
+```bash
+./make-release.sh
+```
+
+The script makes `build/AI-Duo-<version>.dmg` and the source archive for Homebrew, and updates the recipe `packaging/ai-duo.rb`.
+The version is set in `build.sh` (`CFBundleShortVersionString`).
+
+## Phrases
+
+The phrases of the day and the heroes' phrases are built into the app; they can't be changed in the settings.
+They live in `Resources/texts.txt` (Ukrainian) and `Resources/texts-en.txt` (English):
+
+- `[idle]`: phrases of the day (one for the whole day, the next one the next day);
+- `[claude_working]`, `[chatgpt_working]`: funny verbs while a hero is working;
+- `[claude_permission]`, `[claude_question]`, `[claude_done]`, `[chatgpt_wait]`, `[chatgpt_question]`, `[chatgpt_done]`.
+
+## Language
+
+The app speaks your Mac's language: Ukrainian on a Ukrainian Mac, English on any other.
+You can change it in the AI Duo menu → **"Мова · Language"**.
+
+## Sounds
+
+When a hero calls you (a question or a permission) or has finished, a short pixel tune plays:
+Claude and ChatGPT each have their own. During videos and calls AI Duo stays quiet.
+AI Duo menu → **"Sounds"**: turn each one on or off, or listen to it.
+
+Your own sound: put a WAV with the same name into `~/Library/Application Support/TouchPets/sounds`
+(the built-in ones are in `Resources/sounds`).
+
+## Your own characters (skins)
+
+Put PNG frames into the folder `~/Library/Application Support/TouchPets/characters`:
+
+```
+<who>_<state>_<number>.png
+```
+
+- `who`: `claude` or `chatgpt`;
+- `state`: `idle`, `work`, `wait`, `done`;
+- frame size **60×60** or wider, up to **90×60** (like the chef), **transparent background**; the bar's background is black.
+
+Your frames replace the built-in ones **state by state**. For example, if you add only
+`chatgpt_wait_1.png … chatgpt_wait_4.png`, only "waiting for you" changes.
+For Claude, states missing from the folder play the original animation.
+
+Frame durations are set by a `*.json` file in the same folder:
+
+```json
+{
+  "animations": [
+    { "state": "wait", "frames": [
+      { "file": "chatgpt_wait_1.png", "duration_ms": 200 },
+      { "file": "chatgpt_wait_2.png", "duration_ms": 900 }
+    ] }
+  ]
+}
+```
+
+To play the beginning only once and then repeat just part of the animation, add
+`"loop_from": "chatgpt_done_9.png"` to the state: after the first play the animation starts over from that frame.
+That's how the chef opens his pot once and then just celebrates.
+
+> **Important:** only put drawings you have the rights to into the folder. Other companies' characters
+> (for example, from their apps) are fine to keep for yourself, but shouldn't be shared along with the app.
+
+## Drawing tools
+
+- `tools/make-chef.swift`: draws the ChatGPT chef (`chatgpt_*` in `Resources/characters`).
+- `tools/make-sounds.swift`: creates the tunes (`Resources/sounds/*.wav`); the notes are written right in the file.
+- `tools/make-brick-work.swift`: turns the 4 frames of the "brick joke" into brick-by-brick building
+  (`claude_work_*`): one brick per hammer blow, row by row from the bottom up.
+
+How to run each one is written at the top of its file.
+
+## Credits and licenses
+
+- The Claude hero's animation (walking, hammer, "?", dance, flag) is ported from
+  [touchbar-claude](https://github.com/nokzon/touchbar-claude) © 2026 Janelle Tan, MIT license:
+  `Sources/ClaudeMascot.swift`, `Resources/characters/LICENSE-Claude.txt`.
+  The brick tower is drawn based on that animation.
+- The ChatGPT chef: an original character of this project.
+- AI Duo icons and wordmark: `docs/`, `Resources/brand/` (palette in `docs/palette.md`).
+- **AI Duo is released under the MIT license**: see [LICENSE](LICENSE). You can freely use, change and share it as long as you keep this license file.
 
 ---
 
@@ -59,6 +260,10 @@ only to say which app each hero is watching.
 
 <p align="center"><img src="docs/menubar-uk.png" alt="Герої в рядку меню біля годинника" width="420">
 &nbsp;&nbsp;<img src="docs/menu-uk.png" alt="Меню AI Duo" width="300"></p>
+
+AI Duo це незалежний фанатський проєкт. Він **не пов'язаний з Anthropic чи OpenAI, ними не схвалений
+і не спонсорований**. «Claude» і «ChatGPT» це торгові марки їхніх власників; тут вони вжиті лише для того,
+щоб сказати, за яким застосунком стежить кожен герой.
 
 ### Де живуть персонажі
 
