@@ -48,7 +48,8 @@ only to say which app each hero is watching.
 The app picks the place itself; you can change it in the AI Duo menu → "Where to show":
 
 1. **Touch Bar** (MacBook Pro 2016-2022);
-2. **under the notch** (MacBooks with a camera notch): a small tag right below the notch, the menu bar stays free;
+2. **around the notch** (MacBooks with a camera notch): small pets on both sides of the notch, like the iPhone's Dynamic Island;
+   when menus or icons reach the notch, the pets move into a small tag right below it, so nothing gets covered;
    the text drops down only when you hover over it;
 3. **in the menu bar** next to the clock, on any Mac.
 
@@ -280,7 +281,8 @@ AI Duo це незалежний фанатський проєкт. Він **н�
 Програма обирає сама, а в меню AI Duo → «Де показувати» можна змінити:
 
 1. **Touch Bar** (MacBook Pro 2016-2022);
-2. **під чубчиком** (MacBook з виїмкою під камеру): маленька бирка одразу під виїмкою, рядок меню лишається вільним;
+2. **біля чубчика** (MacBook з виїмкою під камеру): маленькі вихованці з обох боків виїмки, як Dynamic Island на iPhone;
+   коли меню чи значки доходять до виїмки, вихованці переходять у маленьку бирку під нею, тож нічого не закривається;
    текст випадає вниз лише при наведенні мишки;
 3. **у рядку меню** біля годинника, на будь-якому Mac;
 

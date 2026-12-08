@@ -72,7 +72,7 @@ enum DisplayMode: String, CaseIterable {
         switch self {
         case .auto: return tr("Автоматично", "Automatic")
         case .touchbar: return "Touch Bar"
-        case .notch: return tr("Під чубчиком", "Under the notch")
+        case .notch: return tr("Біля чубчика", "Around the notch")
         case .menubar: return tr("У рядку меню", "In the menu bar")
         }
     }

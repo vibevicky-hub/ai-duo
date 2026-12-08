@@ -413,16 +413,18 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-notch"), i + 1 < Comma
     let folder = URL(fileURLWithPath: CommandLine.arguments[i + 1])
     let cw = PetStatus(mood: .working, text: "Мізкує", sub: "Читає файли · 12с", dots: 3)
     let gw = PetStatus(mood: .working, text: "Помішує", sub: "Пише відповідь · 8с", dots: 2)
-    let cases: [(String, PetStatus, PetStatus, Bool)] = [
-        ("idle", PetStatus(mood: .idle), PetStatus(mood: .idle), false),
-        ("hover", PetStatus(mood: .idle), PetStatus(mood: .idle), true),
-        ("working", cw, gw, false),
-        ("working-hover", cw, gw, true),
-        ("claude-only", cw, PetStatus(mood: .off), false),
+    // The last number is how close the menus and icons come to the notch (in points).
+    let cases: [(String, PetStatus, PetStatus, Bool, CGFloat)] = [
+        ("idle", PetStatus(mood: .idle), PetStatus(mood: .idle), false, 60),
+        ("hover", PetStatus(mood: .idle), PetStatus(mood: .idle), true, 60),
+        ("working", cw, gw, false, 60),
+        ("working-hover", cw, gw, true, 60),
+        ("claude-only", cw, PetStatus(mood: .off), false, 60),
         ("both", PetStatus(mood: .permission, text: "Колеги, підсвічу моментик", sub: "хоче запустити команду"),
-         PetStatus(mood: .done, text: "Подано! Твоя черга", sub: "за 2хв 5с"), true),
+         PetStatus(mood: .done, text: "Подано! Твоя черга", sub: "за 2хв 5с"), true, 60),
+        ("full-menubar", cw, gw, false, 8),
     ]
-    for (name, c, g, hover) in cases {
+    for (name, c, g, hover, gap) in cases {
         // A MacBook Pro's notch, with a pretend menu bar behind it to show what the island covers.
         let v = NotchView(frame: NSRect(x: 0, y: 0, width: 560, height: 32 + 28 + 2 * 30 + 24))
         v.notchHeight = 32
@@ -430,6 +432,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-notch"), i + 1 < Comma
         v.claude = c
         v.chatgpt = g
         v.hovering = hover
+        v.room = (left: gap, right: gap)
         for _ in 0..<120 { v.step() }
         let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
         NSGraphicsContext.saveGraphicsState()
@@ -442,8 +445,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-notch"), i + 1 < Comma
         let menuFont: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor(white: 0.15, alpha: 1)]
         let menus = "Файл   Редагування   Перегляд   Вікно   Довідка" as NSString, clock = "100 %    Пт 14:20" as NSString
         let notchLeft = (v.bounds.width - v.notchWidth) / 2
-        menus.draw(at: NSPoint(x: notchLeft - 8 - menus.size(withAttributes: menuFont).width, y: bar.midY - 8), withAttributes: menuFont)
-        clock.draw(at: NSPoint(x: notchLeft + v.notchWidth + 8, y: bar.midY - 8), withAttributes: menuFont)
+        menus.draw(at: NSPoint(x: notchLeft - gap - menus.size(withAttributes: menuFont).width, y: bar.midY - 8), withAttributes: menuFont)
+        clock.draw(at: NSPoint(x: notchLeft + v.notchWidth + gap, y: bar.midY - 8), withAttributes: menuFont)
         NSColor.black.setFill()
         NSRect(x: notchLeft, y: bar.minY, width: v.notchWidth, height: v.notchHeight).fill()      // the notch itself
         NSGraphicsContext.restoreGraphicsState()

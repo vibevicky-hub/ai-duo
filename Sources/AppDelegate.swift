@@ -14,6 +14,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var activeMode: DisplayMode?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A newer AI Duo is already running: this one leaves before touching anything (an older
+        // copy must not put its older scripts back in place of the newer ones).
+        guard SingleCopy.settle() else { exit(0) }
         Paths.prepare()
         LoginItem.refresh()
 
@@ -29,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         bar.petView.onTap = tap
         notch.view.onTap = tap
+        notch.ownIcon = { [weak self] in self?.statusItem.button?.window?.frame }
         applyDisplayMode()
         claude.start()
         chatgpt.start()
