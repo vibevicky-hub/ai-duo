@@ -141,6 +141,8 @@ below in one window. Later you can change it in its menu → **"Connections"**:
 - **"Watch regular Claude and ChatGPT chats…"**: for regular chats in both apps.
   Needs the Accessibility permission (Privacy & Security → Accessibility): next to the message box the app looks
   for the Stop button, which is visible while an answer is being written. It doesn't read the chats.
+  When a Claude chat isn't on screen, Claude's list of chats tells when it has finished (the blue dot of
+  an unread answer); the names of chats are only compared there, never kept.
   The window can be hidden behind others, but not minimized to the Dock: macOS shows nothing from a minimized window.
 
 AI Duo sends nothing about you to the internet and opens no network ports. The only thing it asks
@@ -374,6 +376,8 @@ AI Duo живе в рядку меню (значок із двома голів�
 - **«Стежити за звичайними чатами Claude і ChatGPT…»**: для звичайних чатів в обох застосунках.
   Потрібен дозвіл «Доступність» (Приватність і безпека → Доступність): програма шукає біля поля для повідомлення
   кнопку «Зупинити», яка видна, поки пишеться відповідь. Текст чатів вона не читає.
+  Коли чат Claude не на екрані, про його кінець скаже список чатів збоку (синя крапка непрочитаної
+  відповіді); назви чатів програма там лише порівнює і ніде не зберігає.
   Вікно можна ховати за іншими, але не згортати в Dock: зі згорнутого вікна macOS нічого не показує.
 
 AI Duo нічого не надсилає про тебе в інтернет і не відкриває жодних мережевих портів. Єдине, що він

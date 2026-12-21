@@ -19,6 +19,16 @@ enum StopButton {
         var page: String?
         /// No open window at all (closed, or minimized to the Dock): nothing can be seen.
         var noWindow = false
+        /// Every message box that was read through: the page it sits in, whether its Stop button
+        /// shows, and whether its window is the one in front. With more than one window (a Code
+        /// session in a window of its own, a chat in the main one) each tells its own story.
+        var views: [View] = []
+    }
+
+    struct View {
+        var page: String?
+        var writing: Bool
+        var focused: Bool
     }
 
     private static let lock = NSLock()
@@ -49,24 +59,37 @@ enum StopButton {
             lock.lock(); boxes[pid] = nil; lock.unlock()
             return Scan(writing: nil, note: seen + "\nno open window to look at", noWindow: true)
         }
+        var frontValue: CFTypeRef?
+        let front: AXUIElement? = AXUIElementCopyAttributeValue(root, kAXFocusedWindowAttribute as CFString, &frontValue) == .success
+            && frontValue.map({ CFGetTypeID($0) == AXUIElementGetTypeID() }) == true ? (frontValue as! AXUIElement) : nil
+        /// What one message box says. A box that couldn't be read to the end says nothing, unless
+        /// its Stop button was reached anyway.
+        func view(_ box: AXUIElement, _ r: Box) -> View? {
+            guard r.stop || !r.timedOut else { return nil }
+            let inFront = front.map { f in window(of: box).map { CFEqual($0, f) } ?? false } ?? false
+            return View(page: Self.pageAddress(of: box), writing: r.stop, focused: inFront)
+        }
 
         // 1. A quick look at the message boxes found last time: a few dozen elements instead of the
         //    whole window. Every few seconds the whole window is walked anyway, because switching to
         //    another chat or opening another window makes a new message box.
         /// The remembered message boxes only. nil = can't tell from them (one is gone, or the app is slow).
         func quickLook(_ why: String) -> Scan? {
-            var visited = 0, labels: [String] = [], alive = 0, slow = false
+            var visited = 0, labels: [String] = [], alive = 0, slow = false, views: [View] = []
             for box in known where string(box, kAXRoleAttribute) != nil && inOpenWindow(box) {
                 alive += 1
                 let r = buttons(in: box, limit: boxLimit, deadline: 0.5)
                 visited += r.visited
                 slow = slow || r.timedOut
                 for l in r.labels where !labels.contains(l) { labels.append(l) }
-                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + "\nfound: by the message box (\(why))", page: Self.pageAddress(of: box)) }
+                if let v = view(box, r) { views.append(v) }
+            }
+            if let w = views.first(where: { $0.writing }) {
+                return Scan(writing: true, visited: visited, labels: labels, note: seen + "\nfound: by the message box (\(why))", page: w.page, views: views)
             }
             if alive == known.count && !slow {
                 return Scan(writing: false, visited: visited, labels: labels, note: seen + "\n\(why): no Stop button by the message box",
-                            page: known.first.flatMap(Self.pageAddress(of:)))
+                            page: known.first.flatMap(Self.pageAddress(of:)), views: views)
             }
             return nil
         }
@@ -108,17 +131,20 @@ enum StopButton {
             return Scan(writing: nil, visited: visited, note: seen + "\nmessage boxes: 0\nthe app was too slow to answer")
         }
         if !found.isEmpty {
-            var labels: [String] = [], slow = page.timedOut || cut
+            var labels: [String] = [], slow = page.timedOut || cut, views: [View] = []
             for box in found {
                 let r = buttons(in: box, limit: boxLimit, deadline: 0.5)
                 visited += r.visited
                 slow = slow || r.timedOut
                 for l in r.labels where !labels.contains(l) { labels.append(l) }
-                if r.stop { return Scan(writing: true, visited: visited, labels: labels, note: seen + boxNote + "\nfound: by the message box", page: Self.pageAddress(of: box)) }
+                if let v = view(box, r) { views.append(v) }
+            }
+            if let w = views.first(where: { $0.writing }) {
+                return Scan(writing: true, visited: visited, labels: labels, note: seen + boxNote + "\nfound: by the message box", page: w.page, views: views)
             }
             if slow { return Scan(writing: nil, visited: visited, labels: labels, note: seen + boxNote + "\nthe app was too slow to answer") }
             return Scan(writing: false, visited: visited, labels: labels, note: seen + boxNote + "\nfull look: no Stop button by the message box",
-                        page: Self.pageAddress(of: found[0]))
+                        page: Self.pageAddress(of: found[0]), views: views)
         }
         // No message box anywhere (an app built differently): any button in the window whose name is
         // plainly "Stop …" counts. Other buttons' names are not kept: they may be the names of chats.
@@ -130,6 +156,14 @@ enum StopButton {
             return Scan(writing: nil, visited: visited, note: seen + "\nthe window's contents aren't readable")
         }
         return Scan(writing: false, visited: visited, note: seen + "\nmessage boxes: 0\nfull look: no Stop button (\(page.buttons) buttons in the window)", page: pagePath)
+    }
+
+    /// The window an element belongs to.
+    private static func window(of el: AXUIElement) -> AXUIElement? {
+        var w: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(el, kAXWindowAttribute as CFString, &w) == .success,
+              let w, CFGetTypeID(w) == AXUIElementGetTypeID() else { return nil }
+        return (w as! AXUIElement)
     }
 
     /// The app's windows: the usual list plus its main and focused window. (The usual list only has
